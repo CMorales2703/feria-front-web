@@ -1,57 +1,91 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useRef, useState, type RefObject } from "react";
 import { ApiError, apiFetch, postJson } from "../../shared/api/client";
 import { useProductos } from "../../shared/api/consultas";
 import type { Producto } from "../../shared/api/tipos";
 import { MensajeError } from "../../shared/ui/Error";
 import { formatCentavos } from "../../shared/ui/format";
 
-// Hoja "Ventas" de la planilla, pero como caja: se escribe (o escanea) el
-// código, se arma la venta y se confirma. Precio y total los calcula la API.
+// Hoja "Ventas" de la planilla, pero como caja (igual que la de Pachakuti):
+// se busca o escanea el producto, se arma la venta y se cobra desde el pie,
+// que queda fijo abajo. Los precios que se ven son una cuenta del front; al
+// cobrar solo viajan códigos y cantidades, y la API calcula el total real.
 
-type Linea = { producto: Producto; cantidad: number };
+type Linea = { producto: Producto; cantidad: string };
+
+// "" o algo que no es un entero de 1 a 1000 → null.
+function leerCantidad(texto: string): number | null {
+  const n = Number(texto.trim());
+  return texto.trim() !== "" && Number.isInteger(n) && n >= 1 && n <= 1000 ? n : null;
+}
 
 export function CajaPage() {
   const qc = useQueryClient();
-  const [cantidad, setCantidad] = useState(1);
   const [lineas, setLineas] = useState<Linea[]>([]);
   const [medioPago, setMedioPago] = useState<"E" | "T">("E");
   const [tipoCliente, setTipoCliente] = useState<"" | "turista" | "residente">("");
   const [observaciones, setObservaciones] = useState("");
   const [errorCodigo, setErrorCodigo] = useState<string | null>(null);
-  const [ok, setOk] = useState<string | null>(null);
+  const [ultima, setUltima] = useState<{ id: number; totalCentavos: number; medioPago: "E" | "T" } | null>(null);
+  const cantidades = useRef(new Map<number, HTMLInputElement>());
+  // Lo último que se armó, para que un lector rápido no sume sobre una versión vieja.
+  const lineasActuales = useRef(lineas);
+  lineasActuales.current = lineas;
+  const buscador = useRef<HTMLInputElement>(null);
+
+  const calculadas = lineas.map((l) => {
+    const cantidadNum = leerCantidad(l.cantidad);
+    const sinStock = cantidadNum != null && l.producto.stock !== undefined && cantidadNum > l.producto.stock;
+    return { ...l, cantidadNum, sinStock, subtotal: cantidadNum == null ? null : l.producto.precioCentavos * cantidadNum };
+  });
+  const total = calculadas.reduce((s, l) => s + (l.subtotal ?? 0), 0);
+
+  const problemas: string[] = [];
+  if (lineas.length === 0) problemas.push("Buscá un producto por código o descripción para empezar");
+  if (calculadas.some((l) => l.cantidadNum == null)) problemas.push("Revisá las cantidades");
+  const sinStock = calculadas.find((l) => l.sinStock);
+  if (sinStock) problemas.push(`No hay stock suficiente de ${sinStock.producto.codigo}: quedan ${sinStock.producto.stock}`);
+
+  const limpiar = () => {
+    setLineas([]);
+    setMedioPago("E");
+    setTipoCliente("");
+    setObservaciones("");
+    setErrorCodigo(null);
+  };
 
   const vender = useMutation({
     mutationFn: () =>
       postJson<{ id: number; totalCentavos: number }>("/ventas", {
         medioPago,
         tipoCliente: tipoCliente || null,
-        observaciones: observaciones || null,
-        items: lineas.map((l) => ({ codigo: l.producto.codigo, cantidad: l.cantidad })),
+        observaciones: observaciones.trim() || null,
+        items: calculadas.map((l) => ({ codigo: l.producto.codigo, cantidad: l.cantidadNum! })),
       }),
     onSuccess: (v) => {
-      setOk(`Venta #${v.id} registrada: ${formatCentavos(v.totalCentavos)}`);
-      setLineas([]);
-      setObservaciones("");
-      setTipoCliente("");
+      setUltima({ ...v, medioPago });
+      limpiar();
+      buscador.current?.focus();
       void qc.invalidateQueries({ queryKey: ["productos"] });
       void qc.invalidateQueries({ queryKey: ["ventas"] });
     },
   });
 
-  // Agrega un producto ya encontrado, controlando el stock contra lo que ya hay en la venta.
+  // Agrega un producto ya encontrado. Si ya estaba en la venta, le suma uno.
   const sumar = (p: Producto) => {
     setErrorCodigo(null);
-    setOk(null);
-    const yaHay = lineas.find((l) => l.producto.id === p.id)?.cantidad ?? 0;
-    if (p.stock !== undefined && yaHay + cantidad > p.stock) {
-      setErrorCodigo(`Stock insuficiente de ${p.codigo}: quedan ${p.stock - yaHay}`);
+    setUltima(null);
+    const existente = lineasActuales.current.find((l) => l.producto.id === p.id);
+    const nueva = (existente ? (leerCantidad(existente.cantidad) ?? 0) : 0) + 1;
+    if (p.stock !== undefined && nueva > p.stock) {
+      setErrorCodigo(p.stock <= 0 ? `${p.codigo} no tiene stock` : `Stock insuficiente de ${p.codigo}: quedan ${p.stock}`);
       return false;
     }
-    setLineas((ls) =>
-      yaHay ? ls.map((l) => (l.producto.id === p.id ? { ...l, cantidad: l.cantidad + cantidad } : l)) : [...ls, { producto: p, cantidad }],
-    );
-    setCantidad(1);
+    const siguientes = existente
+      ? lineasActuales.current.map((l) => (l.producto.id === p.id ? { producto: p, cantidad: String(nueva) } : l))
+      : [...lineasActuales.current, { producto: p, cantidad: "1" }];
+    lineasActuales.current = siguientes;
+    setLineas(siguientes);
     return true;
   };
 
@@ -65,88 +99,149 @@ export function CajaPage() {
     }
   };
 
-  const total = lineas.reduce((s, l) => s + l.producto.precioCentavos * l.cantidad, 0);
+  const cambiarCantidad = (id: number, cantidad: string) => setLineas((ls) => ls.map((x) => (x.producto.id === id ? { ...x, cantidad } : x)));
 
   return (
-    <section className="caja">
+    <section className="caja con-pie">
       <h1>Caja</h1>
-      <div className="card">
-        <div className="form-linea">
-          <div className="buscador-caja-envoltorio crece">
-            <BuscadorProducto onElegir={sumar} onCodigo={porCodigo} />
-          </div>
-          <label>
-            Cantidad
-            <input type="number" min={1} max={1000} value={cantidad} onChange={(e) => setCantidad(Math.max(1, Number(e.target.value)))} />
-          </label>
+      {ultima && (
+        <div className="card venta-ok">
+          <p className="ok">
+            <strong>Venta #{ultima.id} registrada</strong> por {formatCentavos(ultima.totalCentavos)} ({ultima.medioPago === "E" ? "efectivo" : "transferencia"}).
+          </p>
+        </div>
+      )}
+
+      <div className="card venta-actual">
+        <h2>En esta venta</h2>
+        <div className="buscador-caja-envoltorio">
+          <BuscadorProducto onElegir={sumar} onCodigo={porCodigo} inputRef={buscador} />
         </div>
         <p className="error lugar-error" role="alert">
           {errorCodigo}
         </p>
-      </div>
-
-      {lineas.length > 0 && (
-        <div className="card">
-          <table className="tabla">
+        {lineas.length === 0 && <p className="detalle">Escaneá o escribí el código (ABC00001), o buscá por descripción y tocá Enter para agregarlo.</p>}
+        {lineas.length > 0 && (
+          <table className="tabla lineas">
             <thead>
               <tr>
-                <th>Código</th>
                 <th>Producto</th>
-                <th>Emprendimiento</th>
-                <th className="num">Cant.</th>
+                <th className="num">Cantidad</th>
                 <th className="num">Precio</th>
                 <th className="num">Subtotal</th>
                 <th />
               </tr>
             </thead>
             <tbody>
-              {lineas.map((l) => (
+              {calculadas.map((l) => (
                 <tr key={l.producto.id}>
-                  <td>{l.producto.codigo}</td>
-                  <td>{l.producto.descripcion}</td>
-                  <td>{l.producto.emprendimiento.nombre}</td>
-                  <td className="num">{l.cantidad}</td>
-                  <td className="num">{formatCentavos(l.producto.precioCentavos)}</td>
-                  <td className="num">{formatCentavos(l.producto.precioCentavos * l.cantidad)}</td>
                   <td>
-                    <button type="button" className="secundario" onClick={() => setLineas((ls) => ls.filter((x) => x !== l))}>
+                    <strong>{l.producto.codigo}</strong> · {l.producto.descripcion}
+                    <span className="equivalente">{l.producto.emprendimiento.nombre}</span>
+                  </td>
+                  <td className="num">
+                    <input
+                      ref={(el) => {
+                        if (el) cantidades.current.set(l.producto.id, el);
+                        else cantidades.current.delete(l.producto.id);
+                      }}
+                      className="porcentaje"
+                      value={l.cantidad}
+                      onChange={(e) => cambiarCantidad(l.producto.id, e.target.value)}
+                      inputMode="numeric"
+                      aria-label={`Cantidad de ${l.producto.codigo}`}
+                      aria-invalid={l.cantidadNum == null || l.sinStock}
+                      // Enter en la cantidad vuelve al buscador, para seguir con el próximo producto.
+                      onKeyDown={(e) => e.key === "Enter" && buscador.current?.focus()}
+                    />{" "}
+                    u
+                    {l.producto.stock !== undefined && <span className="equivalente">{l.producto.stock} en stock</span>}
+                  </td>
+                  <td className="num">{formatCentavos(l.producto.precioCentavos)}</td>
+                  <td className="num">{l.subtotal == null ? "—" : formatCentavos(l.subtotal)}</td>
+                  <td className="acciones">
+                    <button
+                      type="button"
+                      className="secundario"
+                      onClick={() => setLineas((ls) => ls.filter((x) => x.producto.id !== l.producto.id))}
+                      aria-label={`Quitar ${l.producto.codigo}`}
+                    >
                       Quitar
                     </button>
                   </td>
                 </tr>
               ))}
             </tbody>
+            <tfoot>
+              <tr>
+                <td colSpan={3} className="num">
+                  <strong>Total</strong>
+                </td>
+                <td className="num total-caja">{formatCentavos(total)}</td>
+                <td />
+              </tr>
+            </tfoot>
           </table>
+        )}
+      </div>
 
-          <div className="form-linea">
-            <label>
-              Pago
-              <select value={medioPago} onChange={(e) => setMedioPago(e.target.value as "E" | "T")}>
-                <option value="E">Efectivo</option>
-                <option value="T">Transferencia</option>
-              </select>
+      {lineas.length > 0 && (
+        <div className="card">
+          <h2>Pago</h2>
+          <div className="form-linea pago">
+            <label className="check">
+              <input type="radio" name="medio-pago" checked={medioPago === "E"} onChange={() => setMedioPago("E")} />
+              Efectivo
             </label>
-            <label>
-              Cliente
-              <select value={tipoCliente} onChange={(e) => setTipoCliente(e.target.value as typeof tipoCliente)}>
-                <option value="">Sin dato</option>
-                <option value="turista">Turista</option>
-                <option value="residente">Residente</option>
-              </select>
-            </label>
-            <label>
-              {medioPago === "T" ? "N° de operación" : "Observaciones"}
-              <input value={observaciones} onChange={(e) => setObservaciones(e.target.value)} maxLength={300} />
+            <label className="check">
+              <input type="radio" name="medio-pago" checked={medioPago === "T"} onChange={() => setMedioPago("T")} />
+              Transferencia
             </label>
           </div>
-          <p className="total-caja">Total: {formatCentavos(total)}</p>
-          <MensajeError error={vender.error} />
-          <button type="button" disabled={vender.isPending} onClick={() => vender.mutate()}>
-            {vender.isPending ? "Guardando…" : "Confirmar venta"}
-          </button>
+          <div className="form-linea">
+            <span className="detalle">Cliente:</span>
+            {(
+              [
+                ["", "Sin dato"],
+                ["turista", "Turista"],
+                ["residente", "Residente"],
+              ] as const
+            ).map(([valor, texto]) => (
+              <label className="check" key={valor}>
+                <input type="radio" name="tipo-cliente" checked={tipoCliente === valor} onChange={() => setTipoCliente(valor)} />
+                {texto}
+              </label>
+            ))}
+          </div>
+          <div className="form-linea">
+            <input
+              className="ancho"
+              value={observaciones}
+              onChange={(e) => setObservaciones(e.target.value)}
+              maxLength={300}
+              placeholder={medioPago === "T" ? "N° de operación de la transferencia" : "Observaciones (opcional)"}
+              aria-label={medioPago === "T" ? "N° de operación" : "Observaciones"}
+            />
+          </div>
         </div>
       )}
-      {ok && <p className="ok venta-ok">{ok}</p>}
+      <MensajeError error={vender.error} />
+
+      {/* Fijo abajo y siempre visible: el aviso a la izquierda, Cancelar y
+          Cobrar a la derecha (Cobrar al final, donde va el pulgar). */}
+      <div className="pie-caja no-imprimir">
+        <div className="acciones-pie">
+          <span className="aviso-pie" role="status">
+            {problemas[0] && <span className={lineas.length > 0 ? "alerta-roja" : "detalle"}>{problemas[0]}</span>}
+          </span>
+          <button type="button" className="secundario" onClick={limpiar} disabled={lineas.length === 0 || vender.isPending}>
+            Cancelar
+          </button>
+          <button type="button" className="cobrar" onClick={() => vender.mutate()} disabled={problemas.length > 0 || vender.isPending}>
+            {vender.isPending ? "Cobrando…" : `Cobrar ${formatCentavos(total)}`}
+          </button>
+        </div>
+      </div>
     </section>
   );
 }
@@ -155,7 +250,15 @@ const CODIGO = /^[A-Z]{3}\d{5}$/;
 
 // Un solo campo para buscar por código (ABC00001) o por descripción.
 // Muestra hasta 8 sugerencias: flechas para moverse, Enter agrega, Escape limpia.
-function BuscadorProducto({ onElegir, onCodigo }: { onElegir: (p: Producto) => boolean; onCodigo: (codigo: string) => Promise<boolean> }) {
+function BuscadorProducto({
+  onElegir,
+  onCodigo,
+  inputRef,
+}: {
+  onElegir: (p: Producto) => boolean;
+  onCodigo: (codigo: string) => Promise<boolean>;
+  inputRef: RefObject<HTMLInputElement | null>;
+}) {
   const [texto, setTexto] = useState("");
   const [marcado, setMarcado] = useState(0);
   const q = useDeferredValue(texto.trim());
@@ -177,6 +280,7 @@ function BuscadorProducto({ onElegir, onCodigo }: { onElegir: (p: Producto) => b
       <label>
         Producto
         <input
+          ref={inputRef}
           type="search"
           className="buscador-caja"
           placeholder="Código (ABC00001) o descripción"
