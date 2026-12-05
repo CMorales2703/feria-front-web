@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useDeferredValue, useState } from "react";
 import { ApiError, apiFetch, postJson } from "../../shared/api/client";
+import { useProductos } from "../../shared/api/consultas";
 import type { Producto } from "../../shared/api/tipos";
 import { MensajeError } from "../../shared/ui/Error";
 import { formatCentavos } from "../../shared/ui/format";
@@ -12,7 +13,6 @@ type Linea = { producto: Producto; cantidad: number };
 
 export function CajaPage() {
   const qc = useQueryClient();
-  const [codigo, setCodigo] = useState("");
   const [cantidad, setCantidad] = useState(1);
   const [lineas, setLineas] = useState<Linea[]>([]);
   const [medioPago, setMedioPago] = useState<"E" | "T">("E");
@@ -39,25 +39,29 @@ export function CajaPage() {
     },
   });
 
-  const agregar = async (e: FormEvent) => {
-    e.preventDefault();
+  // Agrega un producto ya encontrado, controlando el stock contra lo que ya hay en la venta.
+  const sumar = (p: Producto) => {
     setErrorCodigo(null);
     setOk(null);
-    const cod = codigo.trim().toUpperCase();
-    if (!/^[A-Z]{3}\d{5}$/.test(cod)) return setErrorCodigo("El código son 3 letras y 5 números (ej: ABC00001)");
+    const yaHay = lineas.find((l) => l.producto.id === p.id)?.cantidad ?? 0;
+    if (p.stock !== undefined && yaHay + cantidad > p.stock) {
+      setErrorCodigo(`Stock insuficiente de ${p.codigo}: quedan ${p.stock - yaHay}`);
+      return false;
+    }
+    setLineas((ls) =>
+      yaHay ? ls.map((l) => (l.producto.id === p.id ? { ...l, cantidad: l.cantidad + cantidad } : l)) : [...ls, { producto: p, cantidad }],
+    );
+    setCantidad(1);
+    return true;
+  };
+
+  // Enter con un código completo (lector o tipeo): lo busca directo, aunque no esté en la lista.
+  const porCodigo = async (cod: string) => {
     try {
-      const p = await apiFetch<Producto>(`/productos/codigo/${cod}`);
-      const yaHay = lineas.find((l) => l.producto.id === p.id)?.cantidad ?? 0;
-      if (p.stock !== undefined && yaHay + cantidad > p.stock) {
-        return setErrorCodigo(`Stock insuficiente: quedan ${p.stock}`);
-      }
-      setLineas((ls) =>
-        yaHay ? ls.map((l) => (l.producto.id === p.id ? { ...l, cantidad: l.cantidad + cantidad } : l)) : [...ls, { producto: p, cantidad }],
-      );
-      setCodigo("");
-      setCantidad(1);
+      return sumar(await apiFetch<Producto>(`/productos/codigo/${cod}`));
     } catch (err) {
       setErrorCodigo(err instanceof ApiError ? err.message : "No se pudo buscar el producto");
+      return false;
     }
   };
 
@@ -66,20 +70,20 @@ export function CajaPage() {
   return (
     <section className="caja">
       <h1>Caja</h1>
-      <form className="card form-linea" onSubmit={(e) => void agregar(e)}>
-        <label>
-          Código
-          <input value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="ABC00001" autoFocus autoCapitalize="characters" maxLength={8} />
-        </label>
-        <label>
-          Cantidad
-          <input type="number" min={1} max={1000} value={cantidad} onChange={(e) => setCantidad(Math.max(1, Number(e.target.value)))} />
-        </label>
-        <button type="submit">Agregar</button>
+      <div className="card">
+        <div className="form-linea">
+          <div className="buscador-caja-envoltorio crece">
+            <BuscadorProducto onElegir={sumar} onCodigo={porCodigo} />
+          </div>
+          <label>
+            Cantidad
+            <input type="number" min={1} max={1000} value={cantidad} onChange={(e) => setCantidad(Math.max(1, Number(e.target.value)))} />
+          </label>
+        </div>
         <p className="error lugar-error" role="alert">
           {errorCodigo}
         </p>
-      </form>
+      </div>
 
       {lineas.length > 0 && (
         <div className="card">
@@ -144,5 +148,94 @@ export function CajaPage() {
       )}
       {ok && <p className="ok venta-ok">{ok}</p>}
     </section>
+  );
+}
+
+const CODIGO = /^[A-Z]{3}\d{5}$/;
+
+// Un solo campo para buscar por código (ABC00001) o por descripción.
+// Muestra hasta 8 sugerencias: flechas para moverse, Enter agrega, Escape limpia.
+function BuscadorProducto({ onElegir, onCodigo }: { onElegir: (p: Producto) => boolean; onCodigo: (codigo: string) => Promise<boolean> }) {
+  const [texto, setTexto] = useState("");
+  const [marcado, setMarcado] = useState(0);
+  const q = useDeferredValue(texto.trim());
+  const { data = [], isFetching } = useProductos({ q: q.length >= 2 ? q : undefined });
+  const lista = q.length >= 2 ? data.slice(0, 8) : [];
+  const indice = Math.min(marcado, Math.max(lista.length - 1, 0));
+  const abierta = q.length >= 2 && !isFetching;
+
+  const limpiar = () => {
+    setTexto("");
+    setMarcado(0);
+  };
+  const elegir = (p: Producto | undefined) => {
+    if (p && onElegir(p)) limpiar();
+  };
+
+  return (
+    <>
+      <label>
+        Producto
+        <input
+          type="search"
+          className="buscador-caja"
+          placeholder="Código (ABC00001) o descripción"
+          value={texto}
+          autoFocus
+          autoComplete="off"
+          role="combobox"
+          aria-expanded={abierta}
+          aria-controls="sugerencias-caja"
+          aria-activedescendant={abierta && lista[indice] ? `sugerencia-${lista[indice].id}` : undefined}
+          onChange={(e) => {
+            setTexto(e.target.value);
+            setMarcado(0);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setMarcado((i) => Math.min(i + 1, lista.length - 1));
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              setMarcado((i) => Math.max(i - 1, 0));
+            } else if (e.key === "Escape") {
+              limpiar();
+            } else if (e.key === "Enter") {
+              e.preventDefault();
+              const cod = texto.trim().toUpperCase();
+              if (CODIGO.test(cod)) void onCodigo(cod).then((ok) => ok && limpiar());
+              else elegir(lista[indice]);
+            }
+          }}
+        />
+      </label>
+      {abierta && (
+        <ul className="sugerencias" id="sugerencias-caja" role="listbox">
+          {lista.length === 0 && <li className="sin-resultados">No hay productos con "{q}"</li>}
+          {lista.map((p, i) => (
+            <li
+              key={p.id}
+              id={`sugerencia-${p.id}`}
+              role="option"
+              aria-selected={i === indice}
+              className={i === indice ? "marcada" : ""}
+              onMouseEnter={() => setMarcado(i)}
+              onMouseDown={(e) => {
+                e.preventDefault(); // que el input no pierda el foco
+                elegir(p);
+              }}
+            >
+              <span>
+                <strong>{p.codigo}</strong> · {p.descripcion}
+                <br />
+                <small>{p.emprendimiento.nombre}</small>
+              </span>
+              {p.stock !== undefined && <span className={`chip-stock ${p.stock <= 0 ? "sin" : ""}`}>{p.stock} en stock</span>}
+              <span className="sugerencia-precio">{formatCentavos(p.precioCentavos)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
