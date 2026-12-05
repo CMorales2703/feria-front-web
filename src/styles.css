@@ -675,3 +675,54 @@ fieldset { border: 1px solid var(--borde); border-radius: 8px; display: grid; ga
 .buscador-caja-envoltorio label { display: flex; flex-direction: column; }
 /* Caja: título de la venta pegado arriba de la tarjeta. */
 .caja .venta-actual h2 { margin-top: 0; }
+
+/* ===== Espaciado y alineación (Feria) =====
+   Etiquetas arriba de su campo, filtros alineados por abajo, aire entre
+   bloques y tablas que no se salen de su tarjeta. */
+.form-linea { gap: 12px 16px; align-items: flex-end; margin-bottom: 16px; }
+.form-linea > label:not(.check) { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--texto-suave); }
+.form-linea > label:not(.check) > :is(input, select, textarea) { font-size: 15px; color: var(--texto); }
+/* Checks y textos sueltos de una fila de filtros: a la altura de los campos. */
+.form-linea > .check, .form-linea > p, .form-linea > span { min-height: 40px; margin: 0; display: flex; align-items: center; }
+.form-linea > button { height: 40px; }
+.card.form-linea { margin-bottom: 0; }
+p.resumen { padding-left: 0; margin: 0 0 12px; color: var(--texto-suave); }
+.form-linea > p.resumen { margin: 0 0 0 auto; color: var(--texto); font-weight: 600; }
+.ayuda { color: var(--texto-suave); font-size: 14px; }
+/* Bloques de una pantalla: siempre separados, nunca pegados. */
+main section > :not(:first-child) { margin-top: 16px; }
+main section > h1 { margin: 0 0 20px; }
+.encabezado h1 { margin: 0; }
+.encabezado { margin-bottom: 20px; }
+.card > h2:first-child { margin-top: 0; }
+.fila-doble { gap: 16px; align-items: start; }
+/* La tabla ya es una tarjeta: el contenedor solo la deja desplazarse de costado
+   sin perder el borde derecho. */
+.card.tabla-scroll { padding: 0; border: 0; background: transparent; }
+/* Formularios de alta/edición: alineados a la izquierda como el resto. */
+main .card.form { margin-left: 0; margin-right: 0; max-width: 480px; gap: 14px; }
+.card.form h2 { margin: 0; }
+/* Checks dentro de un formulario: el cuadradito al lado del texto, a la izquierda. */
+.form label:has(> input[type=checkbox]), .form label:has(> input[type=radio]) { flex-direction: row; align-items: center; gap: 8px; text-align: left; }
+.form fieldset { padding: 10px 14px 12px; gap: 6px; }
+.form fieldset legend { padding: 0 6px; font-size: 14px; color: var(--texto-suave); }
+.form .acciones, .form-botones { display: flex; gap: 8px; flex-wrap: wrap; }
+main .card.form .ayuda { margin: 0; }
+@media (max-width: 760px) {
+  .form-linea > label:not(.check) { flex: 1 1 100%; }
+  .form-linea > label:not(.check) > :is(input, select, textarea) { width: 100%; box-sizing: border-box; }
+  .form-linea > button { width: 100%; }
+  .form-linea > p.resumen { margin: 0; }
+}
+/* Todos los campos de una fila con el mismo alto, así quedan alineados. */
+:is(.form-linea, .form) :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), select) { height: 40px; box-sizing: border-box; }
+.tabla th, .tabla td { padding: 12px; }
+/* La caja ya separa sus bloques con gap (flex): sin márgenes extra. */
+main section.caja > :not(:first-child) { margin-top: 0; }
+main section.caja > h1 { margin-bottom: 8px; }
+.caja .venta-actual .lugar-error { margin: 4px 0; }
+.caja .venta-actual > p.detalle { margin: 0; }
+/* Login: logo y nombre centrados, el nombre en una sola línea. */
+.logo-login { display: flex; justify-content: center; margin: 4px 0 12px; }
+.logo-login .logo-texto { flex-direction: column; gap: 8px; white-space: nowrap; }
+.logo-login svg { width: 96px; }
