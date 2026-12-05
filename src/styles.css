@@ -671,3 +671,5 @@ button.texto-largo { white-space: normal; max-width: 100%; }
 .detalle-json { font-family: ui-monospace, monospace; font-size: 0.8rem; max-width: 32rem; overflow-wrap: anywhere; }
 a.boton { display: inline-block; padding: 0.5rem 1rem; border-radius: 8px; background: var(--primario); color: var(--sobre-primario); text-decoration: none; }
 fieldset { border: 1px solid var(--borde); border-radius: 8px; display: grid; gap: 0.25rem; }
+.buscador-caja-envoltorio.crece { flex: 1; min-width: 260px; margin-bottom: 0; }
+.buscador-caja-envoltorio label { display: flex; flex-direction: column; }
