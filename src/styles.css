@@ -673,3 +673,5 @@ a.boton { display: inline-block; padding: 0.5rem 1rem; border-radius: 8px; backg
 fieldset { border: 1px solid var(--borde); border-radius: 8px; display: grid; gap: 0.25rem; }
 .buscador-caja-envoltorio.crece { flex: 1; min-width: 260px; margin-bottom: 0; }
 .buscador-caja-envoltorio label { display: flex; flex-direction: column; }
+/* Caja: título de la venta pegado arriba de la tarjeta. */
+.caja .venta-actual h2 { margin-top: 0; }
