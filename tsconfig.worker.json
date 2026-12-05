@@ -1,0 +1,16 @@
+// TypeScript para src/worker.ts, que corre en Cloudflare (no en el navegador):
+// usa los tipos de Workers que genera `wrangler types` y no los del DOM.
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "types": ["./worker-configuration.d.ts"],
+    "strict": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["src/worker.ts", "worker-configuration.d.ts"]
+}

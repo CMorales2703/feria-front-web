@@ -1,0 +1,10 @@
+# Lo que NO se manda a Docker al construir la imagen (el "build context").
+# Menos archivos = build más rápido y sin secretos adentro de la imagen.
+node_modules
+.wrangler
+.git
+.dev.vars*
+worker-configuration.d.ts
+dist
+coverage
+*.log

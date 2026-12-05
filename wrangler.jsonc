@@ -1,0 +1,36 @@
+// El front se publica como un Worker que sirve los archivos estáticos de dist/
+// y, además, hace de puerta de entrada a la API: todo lo que llega a /api/*
+// se lo pasa al Worker de la API por un Service Binding.
+// Explicación en docs/01-deploy-del-front.md y docs/03-service-bindings-y-login.md
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "feria-web",
+  "compatibility_date": "2026-11-01",
+
+  // Script propio del Worker (src/worker.ts). Antes no había: solo archivos.
+  "main": "src/worker.ts",
+
+  "assets": {
+    "directory": "./dist",
+    // En el código del Worker los archivos llegan como env.ASSETS.
+    "binding": "ASSETS",
+    // SPA: cualquier ruta que no sea un archivo (por ejemplo /productos)
+    // devuelve index.html, y React Router decide qué pantalla mostrar.
+    "not_found_handling": "single-page-application",
+    // Por defecto Cloudflare sirve los archivos sin pasar por el script.
+    // Con esto, los pedidos a /api/* van primero a src/worker.ts.
+    "run_worker_first": ["/api/*"]
+  },
+
+  // Service Binding: una conexión directa con otro Worker de la cuenta.
+  // En el código es env.API.fetch(request). No sale a internet ni tiene costo.
+  // Como "vars", no se hereda entre entornos: se repite en cada uno.
+  "services": [{ "binding": "API", "service": "feria-api" }],
+
+  "env": {
+    "dev": {
+      "name": "feria-web-dev",
+      "services": [{ "binding": "API", "service": "feria-api-dev" }]
+    }
+  }
+}

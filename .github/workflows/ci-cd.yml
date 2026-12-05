@@ -1,0 +1,65 @@
+# CI/CD del front.
+#
+# - En cada PR hacia dev o main: typecheck + tests + build.
+# - En cada push a dev o main (cuando mergeás un PR): lo mismo, y si pasa,
+#   build + deploy del Worker.
+#
+#   rama dev  -> feria-web-dev (Service Binding a feria-api-dev)
+#   rama main -> feria-web     (Service Binding a feria-api)
+#
+# Guía completa: docs/02-ci-cd-github-actions.md
+
+name: CI/CD
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Typecheck, tests y build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  deploy:
+    name: Deploy
+    needs: check
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ github.ref_name == 'main' && 'production' || 'dev' }}
+      url: ${{ github.ref_name == 'main' && 'https://feria-web.cristian-a-morales.workers.dev' || 'https://feria-web-dev.cristian-a-morales.workers.dev' }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      TARGET: ${{ github.ref_name == 'main' && 'prod' || 'dev' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # deploy:dev / deploy:prod hacen el build y después wrangler deploy.
+      # A qué API se conecta lo decide el Service Binding de cada entorno
+      # en wrangler.jsonc, no el build.
+      - name: Build y deploy del Worker
+        run: npm run deploy:$TARGET
