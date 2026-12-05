@@ -1,0 +1,15 @@
+# Headers de seguridad para todos los archivos del front (Cloudflare los aplica
+# a los assets estáticos). La API pone los suyos.
+#
+# - CSP: solo scripts, estilos, fuentes e imágenes de este mismo sitio. Nada
+#   inline ni de terceros: si alguien logra inyectar HTML, el navegador no
+#   ejecuta su JavaScript.
+# - frame-ancestors 'none' / X-Frame-Options: nadie puede meter la app en un
+#   iframe (clickjacking).
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains

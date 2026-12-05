@@ -1,0 +1,120 @@
+// Tipos de lo que devuelve la API. Copiados a mano de los esquemas de Zod de la API
+// (se ven completos en /api/docs).
+export type Ref = { id: number; codigo: string; nombre: string };
+
+export type Emprendimiento = {
+  id: number;
+  codigo: string;
+  nombre: string;
+  responsable: string | null;
+  rubro: string | null;
+  alias?: string | null;
+  cvu?: string | null;
+  mail?: string | null;
+  activo: boolean;
+};
+
+export type Producto = {
+  id: number;
+  codigo: string;
+  descripcion: string;
+  precioCentavos: number;
+  fiscalizado: boolean;
+  activo: boolean;
+  emprendimiento: Ref;
+  ingresado?: number;
+  vendido?: number;
+  stock?: number;
+};
+
+export type Ingreso = {
+  id: number;
+  fecha: string;
+  cantidad: number;
+  observaciones: string | null;
+  producto: { id: number; codigo: string; descripcion: string };
+  emprendimiento: Ref;
+  cargadoPor: string;
+  anulado: boolean;
+  motivoAnulacion: string | null;
+};
+
+export type LineaVenta = {
+  ventaId: number;
+  fecha: string;
+  turno: "M" | "T";
+  medioPago: "E" | "T";
+  tipoCliente: "turista" | "residente" | null;
+  observaciones: string | null;
+  codigo: string;
+  descripcion: string;
+  emprendimiento: Ref;
+  cantidad: number;
+  precioUnitarioCentavos: number;
+  subtotalCentavos: number;
+  vendidoPor: string;
+  anulada: boolean;
+};
+
+export type Retiro = {
+  id: number;
+  fecha: string;
+  montoCentavos: number;
+  recibidoPor: string;
+  observaciones: string | null;
+  emprendimiento: Ref;
+  registradoPor: string;
+  anulado: boolean;
+  motivoAnulacion: string | null;
+};
+
+export type Saldo = {
+  emprendimiento: Ref & { rubro: string | null };
+  ventasTotalCentavos: number;
+  ventasEfectivoCentavos: number;
+  ventasTransferenciaCentavos: number;
+  retencionCentavos: number;
+  retirosCentavos: number;
+  saldoCentavos: number;
+  unidadesIngresadas: number;
+  unidadesVendidas: number;
+};
+
+export type Tablero = {
+  totalCentavos: number;
+  efectivoCentavos: number;
+  transferenciaCentavos: number;
+  ventas: number;
+  unidades: number;
+  turistas: number;
+  residentes: number;
+  porDia: { fecha: string; turno: "M" | "T"; efectivoCentavos: number; transferenciaCentavos: number; ventas: number }[];
+  topProductos: { codigo: string; descripcion: string; unidades: number; totalCentavos: number }[];
+};
+
+export type UsuarioAdmin = {
+  id: number;
+  usuario: string;
+  nombre: string;
+  rolId: number;
+  rolNombre: string;
+  emprendimientoId: number | null;
+  activo: boolean;
+  debeCambiarPassword: boolean;
+  bloqueado: boolean;
+  creadoEn: string;
+};
+
+export type Rol = { id: number; clave: string; nombre: string; descripcion: string | null; sistema: boolean; permisos: string[] };
+
+export type EventoAuditoria = {
+  id: number;
+  creadoEn: string;
+  usuarioNombre: string | null;
+  accion: string;
+  entidad: string | null;
+  entidadId: string | null;
+  antes: Record<string, unknown> | null;
+  despues: Record<string, unknown> | null;
+  ip: string | null;
+};
