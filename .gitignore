@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.wrangler/
+*.tsbuildinfo
+*.log
+# Tipos generados por `wrangler types` a partir de wrangler.jsonc
+worker-configuration.d.ts
