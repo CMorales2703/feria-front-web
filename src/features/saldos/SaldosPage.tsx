@@ -5,11 +5,13 @@ import { query } from "../../shared/api/consultas";
 import type { ConfigComision, Saldo } from "../../shared/api/tipos";
 import { MensajeError } from "../../shared/ui/Error";
 import { formatCentavos } from "../../shared/ui/format";
+import { useT } from "../../shared/i18n";
 
 // Hoja "Saldo por EMPRENDEDOR":
 //   saldo = ventas en efectivo − comisión − retiros
 // La comisión es 2% en los períodos en que el emprendedor atendió la caja y 5% en los que no.
 export function SaldosPage() {
+  const { t } = useT();
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
   const params = { desde, hasta };
@@ -21,40 +23,43 @@ export function SaldosPage() {
 
   return (
     <section>
-      <h1>Saldos por emprendedor</h1>
+      <h1>{t("saldos.titulo")}</h1>
       <div className="card form-linea">
         <label>
-          Desde
+          {t("comun.desde")}
           <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} />
         </label>
         <label>
-          Hasta
+          {t("comun.hasta")}
           <input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} />
         </label>
         {data && (
           <p className="resumen">
-            Comisión: {data.configuracion.comisionCajeroPorcentaje}% si atendió la caja, {data.configuracion.comisionGeneralPorcentaje}% si no (
-            {data.configuracion.periodoComision === "mes" ? "por mes" : "por semana"})
+            {t("saldos.comision", {
+              cajero: data.configuracion.comisionCajeroPorcentaje,
+              general: data.configuracion.comisionGeneralPorcentaje,
+              periodo: data.configuracion.periodoComision === "mes" ? t("saldos.porMes") : t("saldos.porSemana"),
+            })}
           </p>
         )}
       </div>
-      <p className="ayuda">Saldo = ventas en efectivo − comisión − retiros. Las transferencias no pasan por la caja.</p>
+      <p className="ayuda">{t("saldos.ayuda")}</p>
       <MensajeError error={error} />
       {data && (
         <div className="card tabla-scroll">
           <table className="tabla">
             <thead>
               <tr>
-                <th>Código</th>
-                <th>Emprendimiento</th>
-                <th className="num">Ventas</th>
-                <th className="num">Transferencia</th>
-                <th className="num">Efectivo</th>
-                <th className="num">Comisión</th>
-                <th className="num">Retiros</th>
-                <th className="num">Saldo</th>
-                <th className="num">Ingresados</th>
-                <th className="num">Vendidos</th>
+                <th>{t("comun.codigo")}</th>
+                <th>{t("comun.emprendimiento")}</th>
+                <th className="num">{t("comun.ventas")}</th>
+                <th className="num">{t("comun.transferencia")}</th>
+                <th className="num">{t("comun.efectivo")}</th>
+                <th className="num">{t("comun.comision")}</th>
+                <th className="num">{t("comun.retiros")}</th>
+                <th className="num">{t("comun.saldo")}</th>
+                <th className="num">{t("saldos.ingresados")}</th>
+                <th className="num">{t("saldos.vendidos")}</th>
               </tr>
             </thead>
             <tbody>
@@ -65,7 +70,7 @@ export function SaldosPage() {
                   <td className="num">{formatCentavos(s.ventasTotalCentavos)}</td>
                   <td className="num">{formatCentavos(s.ventasTransferenciaCentavos)}</td>
                   <td className="num">{formatCentavos(s.ventasEfectivoCentavos)}</td>
-                  <td className="num" title={s.periodos.map((p) => `${p.desde}: ${p.porcentaje}%${p.fueCajero ? " (cajero)" : ""}`).join("\n")}>
+                  <td className="num" title={s.periodos.map((p) => `${p.desde}: ${p.porcentaje}%${p.fueCajero ? t("saldos.cajero") : ""}`).join("\n")}>
                     {formatCentavos(s.comisionCentavos)}
                   </td>
                   <td className="num">{formatCentavos(s.retirosCentavos)}</td>
@@ -79,7 +84,7 @@ export function SaldosPage() {
             </tbody>
             <tfoot>
               <tr>
-                <th colSpan={2}>Totales</th>
+                <th colSpan={2}>{t("comun.totales")}</th>
                 <th className="num">{formatCentavos(suma("ventasTotalCentavos"))}</th>
                 <th className="num">{formatCentavos(suma("ventasTransferenciaCentavos"))}</th>
                 <th className="num">{formatCentavos(suma("ventasEfectivoCentavos"))}</th>

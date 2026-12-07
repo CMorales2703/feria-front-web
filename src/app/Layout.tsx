@@ -125,11 +125,11 @@ function Desplegable({
 }
 
 export function Layout() {
-  const { usuario, logout, puede } = useAuth();
+  const { usuario, logout, puede, elegirIdioma } = useAuth();
   const { tema, alternar } = useTema();
   const [menuAbierto, setMenuAbierto] = useState(false);
   const { pathname } = useLocation();
-  const { t, idioma, setIdioma } = useT();
+  const { t, idioma } = useT();
   const { sueltos, grupos } = armarMenu(puede, !!usuario?.emprendimiento, t);
 
   // Al cambiar de pantalla, el menú del celular se cierra solo.
@@ -144,7 +144,7 @@ export function Layout() {
   return (
     <div className="layout">
       <header className="topbar no-imprimir">
-        <NavLink to="/" className="brand" aria-label="Feria Comunitaria, inicio">
+        <NavLink to="/" className="brand" aria-label={t("app.irAlInicio")}>
           <Logo />
         </NavLink>
 
@@ -189,7 +189,7 @@ export function Layout() {
             <NavLink to="/cambiar-password">{t("perfil.cambiarPassword")}</NavLink>
             <label className="item-menu idioma">
               {t("idioma.elegir")}
-              <select value={idioma} onChange={(e) => setIdioma(e.target.value as Idioma)}>
+              <select value={idioma} onChange={(e) => elegirIdioma(e.target.value as Idioma)}>
                 {(Object.keys(IDIOMAS) as Idioma[]).map((i) => (
                   <option key={i} value={i}>
                     {IDIOMAS[i]["idioma.nombre"]}

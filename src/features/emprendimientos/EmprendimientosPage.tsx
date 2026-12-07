@@ -6,12 +6,14 @@ import { useComunidades, useEmprendimientos } from "../../shared/api/consultas";
 import type { Emprendimiento } from "../../shared/api/tipos";
 import { MensajeError } from "../../shared/ui/Error";
 import { useGuardar } from "../../shared/ui/hooks";
+import { useT } from "../../shared/i18n";
 
 // Hoja "Códigos Emprendedorxs". Cada emprendedor es de una comunidad; su código
 // (MAP007) se genera solo. Alias, CVU y mail solo los manda la API a quien
 // tiene el permiso emprendimientos.datos_pago.
 export function EmprendimientosPage() {
   const { puede, usuario } = useAuth();
+  const { t } = useT();
   const { data: todos = [], error } = useEmprendimientos();
   const verComunidades = puede("comunidades.ver");
   const { data: coms = [] } = useComunidades(verComunidades);
@@ -24,18 +26,18 @@ export function EmprendimientosPage() {
   return (
     <section>
       <div className="encabezado">
-        <h1>Emprendedores</h1>
-        {puede("emprendimientos.gestionar") && <button onClick={() => setEditando("nuevo")}>Nuevo emprendedor</button>}
+        <h1>{t("emprendedores.titulo")}</h1>
+        {puede("emprendimientos.gestionar") && <button onClick={() => setEditando("nuevo")}>{t("emprendedores.nuevo")}</button>}
       </div>
       {verComunidades && usuario?.rol.alcance !== "propio" && coms.length > 1 && (
         <div className="card form-linea">
           <label>
-            Comunidad
+            {t("comunidades.comunidad")}
             <select
               value={comunidad ?? ""}
               onChange={(ev) => setParams(ev.target.value ? { comunidad: ev.target.value } : {})}
             >
-              <option value="">Todas</option>
+              <option value="">{t("comun.todas")}</option>
               {coms.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.nomenclatura} · {c.nombre}
@@ -53,16 +55,16 @@ export function EmprendimientosPage() {
         <table className="tabla">
           <thead>
             <tr>
-              <th>Código</th>
-              <th>Comunidad</th>
-              <th>Emprendimiento</th>
-              <th>Responsable</th>
-              <th>Rubro</th>
+              <th>{t("comun.codigo")}</th>
+              <th>{t("comunidades.comunidad")}</th>
+              <th>{t("comun.emprendimiento")}</th>
+              <th>{t("emprendedores.responsable")}</th>
+              <th>{t("emprendedores.rubro")}</th>
               {verPago && (
                 <>
-                  <th>Alias</th>
-                  <th>CVU</th>
-                  <th>Mail</th>
+                  <th>{t("emprendedores.alias")}</th>
+                  <th>{t("emprendedores.cvu")}</th>
+                  <th>{t("emprendedores.mail")}</th>
                 </>
               )}
               {puede("emprendimientos.gestionar") && <th />}
@@ -86,7 +88,7 @@ export function EmprendimientosPage() {
                 {puede("emprendimientos.gestionar") && (
                   <td>
                     <button className="secundario" onClick={() => setEditando(e)}>
-                      Editar
+                      {t("comun.editar")}
                     </button>
                   </td>
                 )}
@@ -110,6 +112,7 @@ function Formulario({
   verPago: boolean;
   onCerrar: () => void;
 }) {
+  const { t } = useT();
   // Un Lonco ve solo sus comunidades: la API no le deja crear en otra.
   const { data: coms = [] } = useComunidades(!e);
   const activas = coms.filter((c) => c.activo);
@@ -142,11 +145,11 @@ function Formulario({
   };
   return (
     <form className="card form" onSubmit={alEnviar}>
-      <h2>{e ? `Editar ${e.codigo}` : "Nuevo emprendedor"}</h2>
+      <h2>{e ? t("emprendedores.editar", { codigo: e.codigo }) : t("emprendedores.nuevo")}</h2>
       {!e && (
         <>
           <label>
-            Comunidad
+            {t("comunidades.comunidad")}
             <select
               value={f.comunidadId || activas[0]?.id || ""}
               onChange={(ev) => setF({ ...f, comunidadId: Number(ev.target.value) })}
@@ -159,49 +162,49 @@ function Formulario({
               ))}
             </select>
           </label>
-          <p className="ayuda">El código se genera solo: nomenclatura de la comunidad + número (por ejemplo MAP007).</p>
+          <p className="ayuda">{t("emprendedores.codigoAyuda")}</p>
         </>
       )}
       <label>
-        Nombre
+        {t("comun.nombre")}
         <input {...campo("nombre")} required maxLength={100} />
       </label>
       <label>
-        Responsable
+        {t("emprendedores.responsable")}
         <input {...campo("responsable")} maxLength={100} />
       </label>
       <label>
-        Rubro
+        {t("emprendedores.rubro")}
         <input {...campo("rubro")} maxLength={60} />
       </label>
       {verPago && (
         <>
           <label>
-            Alias
+            {t("emprendedores.alias")}
             <input {...campo("alias")} maxLength={60} />
           </label>
           <label>
-            CVU / CBU
+            {t("emprendedores.cvuCbu")}
             <input {...campo("cvu")} inputMode="numeric" pattern="\d{22}" maxLength={22} />
           </label>
           <label>
-            Mail
+            {t("emprendedores.mail")}
             <input {...campo("mail")} type="email" maxLength={120} />
           </label>
         </>
       )}
       {e && (
         <label className="check">
-          <input type="checkbox" checked={f.activo} onChange={(ev) => setF({ ...f, activo: ev.target.checked })} /> Activo
+          <input type="checkbox" checked={f.activo} onChange={(ev) => setF({ ...f, activo: ev.target.checked })} /> {t("comun.activo")}
         </label>
       )}
       <MensajeError error={guardar.error} />
       <div className="acciones">
         <button type="button" className="secundario" onClick={onCerrar}>
-          Cancelar
+          {t("comun.cancelar")}
         </button>
         <button type="submit" disabled={guardar.isPending}>
-          Guardar
+          {t("comun.guardar")}
         </button>
       </div>
     </form>

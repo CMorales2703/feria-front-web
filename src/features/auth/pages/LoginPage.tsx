@@ -1,9 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
-import { ApiError } from "../../../shared/api/client";
 import { useAuth } from "../AuthProvider";
 import { Logo } from "../../../shared/ui/Logo";
-import { useT } from "../../../shared/i18n";
+import { mensajeDeError, useT } from "../../../shared/i18n";
 import { IDIOMAS, type Idioma } from "../../../shared/i18n/textos";
 
 type EstadoNavegacion = { desde?: string; motivo?: "vencida" } | null;
@@ -30,7 +29,7 @@ export function LoginPage() {
       const u = await login(usuario, password);
       navigate(u.debeCambiarPassword ? "/cambiar-password" : (nav?.desde ?? "/"), { replace: true });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t("login.sinConexion"));
+      setError(mensajeDeError(t, err, "login.sinConexion"));
     } finally {
       setEnviando(false);
     }

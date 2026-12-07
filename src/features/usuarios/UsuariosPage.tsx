@@ -7,17 +7,22 @@ import type { Alcance } from "../auth/api";
 import type { Rol, UsuarioAdmin } from "../../shared/api/tipos";
 import { MensajeError } from "../../shared/ui/Error";
 import { useGuardar } from "../../shared/ui/hooks";
+import { useT, type Clave } from "../../shared/i18n";
+import { es } from "../../shared/i18n/textos";
 
-const ALCANCES: { valor: Alcance; texto: string }[] = [
-  { valor: "todo", texto: "Toda la feria" },
-  { valor: "comunidades", texto: "Sus comunidades a cargo (Lonco)" },
-  { valor: "propio", texto: "Solo lo suyo (Emprendedor)" },
-];
+const ALCANCES: Alcance[] = ["todo", "comunidades", "propio"];
+
+// La descripción del permiso en el idioma elegido; si no hay texto, la de la API.
+const textoPermiso = (t: (c: Clave) => string, p: { clave: string; descripcion: string }) => {
+  const clave = `permiso.${p.clave}` as Clave;
+  return clave in es ? t(clave) : p.descripcion;
+};
 
 const useRoles = () => useQuery({ queryKey: ["roles"], queryFn: () => apiFetch<{ data: Rol[] }>("/roles").then((r) => r.data) });
 
 export function UsuariosPage() {
   const { usuario: yo } = useAuth();
+  const { t } = useT();
   const { data = [], error } = useQuery({
     queryKey: ["usuarios"],
     queryFn: () => apiFetch<{ data: UsuarioAdmin[] }>("/usuarios").then((r) => r.data),
@@ -30,8 +35,8 @@ export function UsuariosPage() {
   return (
     <section>
       <div className="encabezado">
-        <h1>Usuarios</h1>
-        <button onClick={() => setEditando("nuevo")}>Nuevo usuario</button>
+        <h1>{t("usuarios.titulo")}</h1>
+        <button onClick={() => setEditando("nuevo")}>{t("usuarios.nuevo")}</button>
       </div>
       {editando && <FormularioUsuario u={editando === "nuevo" ? null : editando} esYo={editando !== "nuevo" && editando.id === yo?.id} onCerrar={() => setEditando(null)} />}
       {reseteando && <ResetPassword u={reseteando} onCerrar={() => setReseteando(null)} />}
@@ -40,11 +45,11 @@ export function UsuariosPage() {
         <table className="tabla">
           <thead>
             <tr>
-              <th>Usuario</th>
-              <th>Nombre</th>
-              <th>Rol</th>
-              <th>Ve</th>
-              <th>Estado</th>
+              <th>{t("usuarios.usuario")}</th>
+              <th>{t("comun.nombre")}</th>
+              <th>{t("usuarios.rol")}</th>
+              <th>{t("usuarios.ve")}</th>
+              <th>{t("usuarios.estado")}</th>
               <th />
             </tr>
           </thead>
@@ -56,21 +61,21 @@ export function UsuariosPage() {
                 <td>{u.rolNombre}</td>
                 <td>
                   {u.rolAlcance === "todo"
-                    ? "Toda la feria"
+                    ? t("alcance.todo")
                     : u.rolAlcance === "comunidades"
                       ? coms
                           .filter((c) => u.comunidadIds.includes(c.id))
                           .map((c) => c.nomenclatura)
-                          .join(", ") || "Ninguna comunidad"
-                      : (emps.find((e) => e.id === u.emprendimientoId)?.nombre ?? "Sin emprendimiento")}
+                          .join(", ") || t("usuarios.ningunaComunidad")
+                      : (emps.find((e) => e.id === u.emprendimientoId)?.nombre ?? t("usuarios.sinEmprendimiento"))}
                 </td>
-                <td>{!u.activo ? "Inactivo" : u.bloqueado ? "Bloqueado" : u.debeCambiarPassword ? "Contraseña temporal" : "Activo"}</td>
+                <td>{!u.activo ? t("comun.inactivo") : u.bloqueado ? t("usuarios.bloqueado") : u.debeCambiarPassword ? t("usuarios.temporal") : t("comun.activo")}</td>
                 <td className="acciones-fila">
                   <button className="secundario" onClick={() => setEditando(u)}>
-                    Editar
+                    {t("comun.editar")}
                   </button>
                   <button className="secundario" onClick={() => setReseteando(u)}>
-                    Contraseña
+                    {t("usuarios.password")}
                   </button>
                 </td>
               </tr>
@@ -83,6 +88,7 @@ export function UsuariosPage() {
 }
 
 function FormularioUsuario({ u, esYo, onCerrar }: { u: UsuarioAdmin | null; esYo: boolean; onCerrar: () => void }) {
+  const { t } = useT();
   const { data: roles = [] } = useRoles();
   const { data: emps = [] } = useEmprendimientos();
   const { data: coms = [] } = useComunidades();
@@ -111,24 +117,24 @@ function FormularioUsuario({ u, esYo, onCerrar }: { u: UsuarioAdmin | null; esYo
   };
   return (
     <form className="card form" onSubmit={alEnviar}>
-      <h2>{u ? `Editar ${u.usuario}` : "Nuevo usuario"}</h2>
+      <h2>{u ? t("usuarios.editar", { nombre: u.usuario }) : t("usuarios.nuevo")}</h2>
       {!u && (
         <label>
-          Usuario (para entrar)
+          {t("usuarios.usuarioEntrar")}
           <input value={f.usuario} onChange={(e) => setF({ ...f, usuario: e.target.value })} required pattern="[a-z0-9._\-]{3,30}" />
         </label>
       )}
       <label>
-        Nombre
+        {t("comun.nombre")}
         <input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} required maxLength={100} />
       </label>
       {!esYo && (
         <>
           <label>
-            Rol
+            {t("usuarios.rol")}
             <select value={f.rolId} onChange={(e) => setF({ ...f, rolId: Number(e.target.value) })} required>
               <option value={0} disabled>
-                Elegí un rol
+                {t("usuarios.elegirRol")}
               </option>
               {roles.map((r) => (
                 <option key={r.id} value={r.id}>
@@ -139,12 +145,12 @@ function FormularioUsuario({ u, esYo, onCerrar }: { u: UsuarioAdmin | null; esYo
           </label>
           {alcance === "propio" && (
             <label>
-              Emprendedor (ve solo lo suyo)
+              {t("usuarios.emprendedorPropio")}
               <select
                 value={f.emprendimientoId ?? ""}
                 onChange={(e) => setF({ ...f, emprendimientoId: e.target.value ? Number(e.target.value) : null })}
               >
-                <option value="">Ninguno</option>
+                <option value="">{t("usuarios.ninguno")}</option>
                 {emps.map((e) => (
                   <option key={e.id} value={e.id}>
                     {e.codigo} · {e.nombre}
@@ -155,7 +161,7 @@ function FormularioUsuario({ u, esYo, onCerrar }: { u: UsuarioAdmin | null; esYo
           )}
           {alcance === "comunidades" && (
             <fieldset>
-              <legend>Comunidades a cargo (al menos una)</legend>
+              <legend>{t("usuarios.comunidadesACargo")}</legend>
               {coms.map((c) => (
                 <label key={c.id} className="check">
                   <input
@@ -171,29 +177,29 @@ function FormularioUsuario({ u, esYo, onCerrar }: { u: UsuarioAdmin | null; esYo
                   {c.nomenclatura} · {c.nombre}
                 </label>
               ))}
-              {!coms.length && <p className="ayuda">Primero creá una comunidad.</p>}
+              {!coms.length && <p className="ayuda">{t("usuarios.primeroComunidad")}</p>}
             </fieldset>
           )}
         </>
       )}
       {!u && (
         <label>
-          Contraseña temporal (mínimo 10; la cambia al entrar)
+          {t("usuarios.passwordTemporal")}
           <input value={f.passwordTemporal} onChange={(e) => setF({ ...f, passwordTemporal: e.target.value })} required minLength={10} autoComplete="new-password" />
         </label>
       )}
       {u && !esYo && (
         <label className="check">
-          <input type="checkbox" checked={f.activo} onChange={(e) => setF({ ...f, activo: e.target.checked })} /> Activo
+          <input type="checkbox" checked={f.activo} onChange={(e) => setF({ ...f, activo: e.target.checked })} /> {t("comun.activo")}
         </label>
       )}
       <MensajeError error={guardar.error} />
       <div className="acciones">
         <button type="button" className="secundario" onClick={onCerrar}>
-          Cancelar
+          {t("comun.cancelar")}
         </button>
         <button type="submit" disabled={guardar.isPending}>
-          Guardar
+          {t("comun.guardar")}
         </button>
       </div>
     </form>
@@ -201,6 +207,7 @@ function FormularioUsuario({ u, esYo, onCerrar }: { u: UsuarioAdmin | null; esYo
 }
 
 function ResetPassword({ u, onCerrar }: { u: UsuarioAdmin; onCerrar: () => void }) {
+  const { t } = useT();
   const [pass, setPass] = useState("");
   const guardar = useGuardar((p: string) => postJson(`/usuarios/${u.id}/password`, { passwordTemporal: p }), [["usuarios"]]);
   return (
@@ -211,16 +218,16 @@ function ResetPassword({ u, onCerrar }: { u: UsuarioAdmin; onCerrar: () => void 
         guardar.mutate(pass, { onSuccess: onCerrar });
       }}
     >
-      <h2>Contraseña temporal para {u.usuario}</h2>
-      <p className="ayuda">Cierra todas sus sesiones y la tiene que cambiar al entrar.</p>
+      <h2>{t("usuarios.resetTitulo", { usuario: u.usuario })}</h2>
+      <p className="ayuda">{t("usuarios.resetAyuda")}</p>
       <input value={pass} onChange={(e) => setPass(e.target.value)} minLength={10} required autoComplete="new-password" />
       <MensajeError error={guardar.error} />
       <div className="acciones">
         <button type="button" className="secundario" onClick={onCerrar}>
-          Cancelar
+          {t("comun.cancelar")}
         </button>
         <button type="submit" disabled={guardar.isPending}>
-          Guardar
+          {t("comun.guardar")}
         </button>
       </div>
     </form>
@@ -228,6 +235,7 @@ function ResetPassword({ u, onCerrar }: { u: UsuarioAdmin; onCerrar: () => void 
 }
 
 export function RolesPage() {
+  const { t } = useT();
   const { data: roles = [], error } = useRoles();
   const { data: catalogo = [] } = useQuery({
     queryKey: ["permisos"],
@@ -237,8 +245,8 @@ export function RolesPage() {
   return (
     <section>
       <div className="encabezado">
-        <h1>Roles y permisos</h1>
-        <button onClick={() => setEditando("nuevo")}>Nuevo rol</button>
+        <h1>{t("roles.titulo")}</h1>
+        <button onClick={() => setEditando("nuevo")}>{t("roles.nuevo")}</button>
       </div>
       {editando && <FormularioRol rol={editando === "nuevo" ? null : editando} catalogo={catalogo} onCerrar={() => setEditando(null)} />}
       <MensajeError error={error} />
@@ -246,13 +254,13 @@ export function RolesPage() {
         <table className="tabla">
           <thead>
             <tr>
-              <th>Permiso</th>
+              <th>{t("roles.permiso")}</th>
               {roles.map((r) => (
                 <th key={r.id}>
                   {r.nombre}{" "}
                   {!r.sistema && (
                     <button className="secundario" onClick={() => setEditando(r)}>
-                      Editar
+                      {t("comun.editar")}
                     </button>
                   )}
                 </th>
@@ -262,17 +270,17 @@ export function RolesPage() {
           <tbody>
             <tr>
               <td>
-                <strong>Qué datos ve</strong>
+                <strong>{t("roles.queVe")}</strong>
               </td>
               {roles.map((r) => (
                 <td key={r.id} className="centro">
-                  {ALCANCES.find((a) => a.valor === r.alcance)?.texto}
+                  {t(`alcance.${r.alcance}`)}
                 </td>
               ))}
             </tr>
             {catalogo.map((p) => (
               <tr key={p.clave}>
-                <td title={p.clave}>{p.descripcion}</td>
+                <td title={p.clave}>{textoPermiso(t, p)}</td>
                 {roles.map((r) => (
                   <td key={r.id} className="centro">
                     {r.permisos.includes(p.clave) ? "✓" : ""}
@@ -288,6 +296,7 @@ export function RolesPage() {
 }
 
 function FormularioRol({ rol, catalogo, onCerrar }: { rol: Rol | null; catalogo: { clave: string; descripcion: string }[]; onCerrar: () => void }) {
+  const { t } = useT();
   const [clave, setClave] = useState(rol?.clave ?? "");
   const [nombre, setNombre] = useState(rol?.nombre ?? "");
   const [permisos, setPermisos] = useState<string[]>(rol?.permisos ?? []);
@@ -301,29 +310,29 @@ function FormularioRol({ rol, catalogo, onCerrar }: { rol: Rol | null; catalogo:
         guardar.mutate(rol ? { nombre, alcance, permisos } : { clave, nombre, alcance, permisos }, { onSuccess: onCerrar });
       }}
     >
-      <h2>{rol ? `Editar ${rol.nombre}` : "Nuevo rol"}</h2>
+      <h2>{rol ? t("usuarios.editar", { nombre: rol.nombre }) : t("roles.nuevo")}</h2>
       {!rol && (
         <label>
-          Clave (sin espacios)
+          {t("roles.clave")}
           <input value={clave} onChange={(e) => setClave(e.target.value)} required pattern="[a-z][a-z0-9_]{2,29}" />
         </label>
       )}
       <label>
-        Nombre
+        {t("comun.nombre")}
         <input value={nombre} onChange={(e) => setNombre(e.target.value)} required maxLength={60} />
       </label>
       <label>
-        Qué datos ve
+        {t("roles.queVe")}
         <select value={alcance} onChange={(e) => setAlcance(e.target.value as Alcance)}>
           {ALCANCES.map((a) => (
-            <option key={a.valor} value={a.valor}>
-              {a.texto}
+            <option key={a} value={a}>
+              {t(`alcance.${a}`)}
             </option>
           ))}
         </select>
       </label>
       <fieldset>
-        <legend>Permisos</legend>
+        <legend>{t("roles.permisos")}</legend>
         {catalogo.map((p) => (
           <label key={p.clave} className="check">
             <input
@@ -331,17 +340,17 @@ function FormularioRol({ rol, catalogo, onCerrar }: { rol: Rol | null; catalogo:
               checked={permisos.includes(p.clave)}
               onChange={(e) => setPermisos(e.target.checked ? [...permisos, p.clave] : permisos.filter((x) => x !== p.clave))}
             />{" "}
-            {p.descripcion}
+            {textoPermiso(t, p)}
           </label>
         ))}
       </fieldset>
       <MensajeError error={guardar.error} />
       <div className="acciones">
         <button type="button" className="secundario" onClick={onCerrar}>
-          Cancelar
+          {t("comun.cancelar")}
         </button>
         <button type="submit" disabled={guardar.isPending}>
-          Guardar
+          {t("comun.guardar")}
         </button>
       </div>
     </form>

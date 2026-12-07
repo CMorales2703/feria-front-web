@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
 import { postJson } from "../../shared/api/client";
 import { useGuardar } from "../../shared/ui/hooks";
-import { useT } from "../../shared/i18n";
+import { mensajeDeError, useT } from "../../shared/i18n";
 import { useTurnosHoy } from "./api";
 
 // Al iniciar sesión el día de su turno, el cajero confirma si está en la feria.
@@ -26,7 +26,7 @@ export function ConfirmarAsistencia() {
       <div className="modal" role="alertdialog" aria-modal="true" aria-labelledby="asistencia-titulo">
         <h2 id="asistencia-titulo">{t("asistencia.titulo")}</h2>
         <p>{t("asistencia.texto", { turno: t(pendiente.turno === "M" ? "comun.manana" : "comun.tarde").toLowerCase() })}</p>
-        {confirmar.error && <p className="error">{confirmar.error.message}</p>}
+        {confirmar.error && <p className="error">{mensajeDeError(t, confirmar.error)}</p>}
         <div className="acciones">
           <button type="button" className="secundario" onClick={() => setPosponer(true)}>
             {t("asistencia.masTarde")}
