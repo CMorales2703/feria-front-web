@@ -22,6 +22,17 @@ export function InicioPage() {
           {usuario.emprendimiento.codigo}).
         </p>
       )}
+      {usuario?.rol.alcance === "comunidades" && (
+        <p>
+          {usuario.comunidades.length ? (
+            <>
+              Tenés a cargo: <strong>{usuario.comunidades.map((c) => `${c.nombre} (${c.nomenclatura})`).join(", ")}</strong>.
+            </>
+          ) : (
+            "Todavía no tenés comunidades a cargo. Pedile al Pewtun que te asigne una."
+          )}
+        </p>
+      )}
       {puede("ventas.crear") && (
         <p>
           <Link to="/caja" className="boton">

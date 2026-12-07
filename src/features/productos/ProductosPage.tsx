@@ -43,7 +43,7 @@ export function ProductosPage() {
             <tr>
               <th>Código</th>
               <th>Descripción</th>
-              <th>Emprendimiento</th>
+              <th>Emprendedor</th>
               <th className="num">Precio</th>
               {conStock && (
                 <>
@@ -61,7 +61,12 @@ export function ProductosPage() {
               <tr key={p.id} className={p.activo ? "" : "anulada"}>
                 <td>{p.codigo}</td>
                 <td>{p.descripcion}</td>
-                <td>{p.emprendimiento.nombre}</td>
+                <td>
+                  {p.emprendimiento.nombre}
+                  <small className="ayuda" style={{ display: "block" }}>
+                    {p.comunidad.nombre}
+                  </small>
+                </td>
                 <td className="num">{formatCentavos(p.precioCentavos)}</td>
                 {conStock && (
                   <>
@@ -114,7 +119,7 @@ function FormularioProducto({ producto, onCerrar }: { producto: Producto | null;
     <form className="card form" onSubmit={alEnviar}>
       <h2>{producto ? `Editar ${producto.codigo}` : "Nuevo producto"}</h2>
       {!producto && <SelectorEmprendimiento valor={emp} onCambio={setEmp} requerido />}
-      {!producto && <p className="ayuda">El código se genera solo: código del emprendimiento + número.</p>}
+      {!producto && <p className="ayuda">El código se genera solo: comunidad + emprendedor + número de 6 dígitos (MAP007000123).</p>}
       <label>
         Descripción
         <input value={descripcion} onChange={(e) => setDescripcion(e.target.value)} required maxLength={150} />

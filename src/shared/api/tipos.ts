@@ -1,10 +1,23 @@
 // Tipos de lo que devuelve la API. Copiados a mano de los esquemas de Zod de la API
 // (se ven completos en /api/docs).
+import type { Alcance } from "../../features/auth/api";
+
 export type Ref = { id: number; codigo: string; nombre: string };
+export type RefComunidad = { id: number; nomenclatura: string; nombre: string };
+
+export type Comunidad = RefComunidad & {
+  descripcion: string | null;
+  activo: boolean;
+  emprendedores: number;
+  loncos?: { id: number; nombre: string }[];
+};
 
 export type Emprendimiento = {
   id: number;
+  // Nomenclatura de la comunidad + número de 3 dígitos (MAP007).
   codigo: string;
+  numero: number;
+  comunidad: RefComunidad;
   nombre: string;
   responsable: string | null;
   rubro: string | null;
@@ -22,6 +35,7 @@ export type Producto = {
   fiscalizado: boolean;
   activo: boolean;
   emprendimiento: Ref;
+  comunidad: RefComunidad;
   ingresado?: number;
   vendido?: number;
   stock?: number;
@@ -98,14 +112,24 @@ export type UsuarioAdmin = {
   nombre: string;
   rolId: number;
   rolNombre: string;
+  rolAlcance: Alcance;
   emprendimientoId: number | null;
+  comunidadIds: number[];
   activo: boolean;
   debeCambiarPassword: boolean;
   bloqueado: boolean;
   creadoEn: string;
 };
 
-export type Rol = { id: number; clave: string; nombre: string; descripcion: string | null; sistema: boolean; permisos: string[] };
+export type Rol = {
+  id: number;
+  clave: string;
+  nombre: string;
+  descripcion: string | null;
+  sistema: boolean;
+  alcance: Alcance;
+  permisos: string[];
+};
 
 export type EventoAuditoria = {
   id: number;
