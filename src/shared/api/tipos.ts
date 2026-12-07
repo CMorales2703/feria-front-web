@@ -127,6 +127,7 @@ export type UsuarioAdmin = {
   usuario: string;
   nombre: string;
   rolId: number;
+  rolClave: string;
   rolNombre: string;
   rolAlcance: Alcance;
   emprendimientoId: number | null;

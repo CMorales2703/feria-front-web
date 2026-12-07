@@ -7,7 +7,7 @@ import type { Alcance } from "../auth/api";
 import type { Rol, UsuarioAdmin } from "../../shared/api/tipos";
 import { MensajeError } from "../../shared/ui/Error";
 import { useGuardar } from "../../shared/ui/hooks";
-import { useT, type Clave } from "../../shared/i18n";
+import { nombreRol, useT, type Clave } from "../../shared/i18n";
 import { es } from "../../shared/i18n/textos";
 
 const ALCANCES: Alcance[] = ["todo", "comunidades", "propio"];
@@ -58,7 +58,7 @@ export function UsuariosPage() {
               <tr key={u.id} className={u.activo ? "" : "anulada"}>
                 <td>{u.usuario}</td>
                 <td>{u.nombre}</td>
-                <td>{u.rolNombre}</td>
+                <td>{nombreRol(t, { clave: u.rolClave, nombre: u.rolNombre })}</td>
                 <td>
                   {u.rolAlcance === "todo"
                     ? t("alcance.todo")
@@ -138,7 +138,7 @@ function FormularioUsuario({ u, esYo, onCerrar }: { u: UsuarioAdmin | null; esYo
               </option>
               {roles.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {r.nombre}
+                  {nombreRol(t, r)}
                 </option>
               ))}
             </select>
@@ -257,7 +257,7 @@ export function RolesPage() {
               <th>{t("roles.permiso")}</th>
               {roles.map((r) => (
                 <th key={r.id}>
-                  {r.nombre}{" "}
+                  {nombreRol(t, r)}{" "}
                   {!r.sistema && (
                     <button className="secundario" onClick={() => setEditando(r)}>
                       {t("comun.editar")}

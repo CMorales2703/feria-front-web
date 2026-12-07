@@ -63,6 +63,14 @@ export function mensajeDeError(
   return t(respaldo);
 }
 
+// Texto de una clave armada con un dato (rol, acción de auditoría…): si la
+// clave existe se traduce; si no (ej. un rol creado desde la web), va el dato.
+export function textoOpcional(t: Ctx["t"], clave: string, respaldo: string): string {
+  return Object.hasOwn(es, clave) ? t(clave as Clave) : respaldo;
+}
+
+export const nombreRol = (t: Ctx["t"], rol: { clave: string; nombre: string }) => textoOpcional(t, `rol.${rol.clave}`, rol.nombre);
+
 const IdiomaContext = createContext<Ctx>({ idioma: IDIOMA_POR_DEFECTO, locale: LOCALES[IDIOMA_POR_DEFECTO], setIdioma: () => {}, t: (c, v) => traducir(IDIOMA_POR_DEFECTO, c, v) });
 
 // El idioma elegido se guarda en el navegador (no es un dato sensible) y,
@@ -71,6 +79,7 @@ export function IdiomaProvider({ children }: { children: ReactNode }) {
   const [idioma, setIdiomaEstado] = useState<Idioma>(leerGuardado);
   useEffect(() => {
     document.documentElement.lang = idioma;
+    document.title = traducir(idioma, "app.titulo");
   }, [idioma]);
   const setIdioma = useCallback((i: Idioma) => {
     setIdiomaEstado(i);
