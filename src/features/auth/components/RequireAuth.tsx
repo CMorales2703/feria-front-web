@@ -21,9 +21,10 @@ export function RequireAuth() {
   return <Outlet />;
 }
 
-export function RequirePermiso({ permiso }: { permiso: Permiso }) {
+// Con una lista, alcanza con tener cualquiera de esos permisos.
+export function RequirePermiso({ permiso }: { permiso: Permiso | Permiso[] }) {
   const { puede } = useAuth();
-  if (!puede(permiso)) return <SinAcceso />;
+  if (!(Array.isArray(permiso) ? permiso : [permiso]).some(puede)) return <SinAcceso />;
   return <Outlet />;
 }
 

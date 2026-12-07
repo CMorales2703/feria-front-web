@@ -9,19 +9,22 @@ import { ComunidadesPage } from "../features/comunidades/ComunidadesPage";
 import { EmprendimientosPage } from "../features/emprendimientos/EmprendimientosPage";
 import { InicioPage } from "../features/inicio/InicioPage";
 import { ProductosPage } from "../features/productos/ProductosPage";
+import { ReportesPage } from "../features/reportes/ReportesPage";
 import { RetirosPage } from "../features/retiros/RetirosPage";
 import { SaldosPage } from "../features/saldos/SaldosPage";
 import { StockPage } from "../features/stock/StockPage";
 import { RolesPage, UsuariosPage } from "../features/usuarios/UsuariosPage";
+import { TurnosPage } from "../features/turnos/TurnosPage";
 import { VentasPage } from "../features/ventas/VentasPage";
 import type { Permiso } from "../features/auth/api";
 import { Layout } from "./Layout";
+import { MisVentasPage } from "../features/mis-ventas/MisVentasPage";
 import { NotFoundPage } from "./NotFoundPage";
 
 // /login es pública. Todo lo demás pide sesión (RequireAuth) y cada pantalla
 // su permiso (RequirePermiso). Así, escribir la URL a mano no abre una
 // pantalla que el usuario no puede usar. La seguridad real está en la API.
-const conPermiso = (permiso: Permiso, path: string, element: React.ReactNode) => ({
+const conPermiso = (permiso: Permiso | Permiso[], path: string, element: React.ReactNode) => ({
   element: <RequirePermiso permiso={permiso} />,
   children: [{ path, element }],
 });
@@ -38,6 +41,8 @@ export const router = createBrowserRouter([
           { path: "/cambiar-password", element: <CambiarPasswordPage /> },
           conPermiso("ventas.crear", "/caja", <CajaPage />),
           conPermiso("ventas.ver", "/ventas", <VentasPage />),
+          conPermiso("saldos.ver", "/mis-ventas", <MisVentasPage />),
+          conPermiso(["turnos.anotarse", "turnos.gestionar"], "/turnos", <TurnosPage />),
           conPermiso("productos.ver", "/productos", <ProductosPage />),
           conPermiso("stock.ver", "/stock", <StockPage />),
           conPermiso("comunidades.ver", "/comunidades", <ComunidadesPage />),
@@ -48,6 +53,7 @@ export const router = createBrowserRouter([
           conPermiso("roles.gestionar", "/roles", <RolesPage />),
           conPermiso("configuracion.gestionar", "/configuracion", <ConfiguracionPage />),
           conPermiso("auditoria.ver", "/auditoria", <AuditoriaPage />),
+          conPermiso("reportes.ver", "/reportes", <ReportesPage />),
           { path: "*", element: <NotFoundPage /> },
         ],
       },

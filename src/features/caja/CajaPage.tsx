@@ -5,6 +5,10 @@ import { useProductos } from "../../shared/api/consultas";
 import type { Producto } from "../../shared/api/tipos";
 import { MensajeError } from "../../shared/ui/Error";
 import { formatCentavos } from "../../shared/ui/format";
+import { Link } from "react-router";
+import { useAuth } from "../auth/AuthProvider";
+import { useTurnosHoy } from "../turnos/api";
+import { useT } from "../../shared/i18n";
 
 // Hoja "Ventas" de la planilla, pero como caja (igual que la de Pachakuti):
 // se busca o escanea el producto, se arma la venta y se cobra desde el pie,
@@ -19,7 +23,34 @@ function leerCantidad(texto: string): number | null {
   return texto.trim() !== "" && Number.isInteger(n) && n >= 1 && n <= 1000 ? n : null;
 }
 
+// Un emprendedor cobra solo en el turno que confirmó (la API lo vuelve a
+// verificar en cada venta). Quien ve toda la feria (Pewtun) cobra siempre.
 export function CajaPage() {
+  const { usuario } = useAuth();
+  const { t } = useT();
+  const conTurno = usuario?.rol.alcance !== "todo";
+  const { data, isLoading } = useTurnosHoy(conTurno);
+  if (!conTurno) return <CajaAbierta />;
+  if (isLoading || !data) return <p className="cargando">{t("comun.cargando")}</p>;
+  if (data.puedeVender) return <CajaAbierta />;
+  const asignado = data.mios.find((t) => t.estado === "asignado" && t.turno === data.turnoActual);
+  return (
+    <section>
+      <h1>{t("menu.caja")}</h1>
+      <div className="card">
+        <p>{t("caja.cerrada", { turno: t(data.turnoActual === "M" ? "comun.manana" : "comun.tarde").toLowerCase() })}</p>
+        <p>{asignado ? t("caja.teToca") : t("caja.noCajero")}</p>
+        <p>
+          <Link to="/turnos" className="boton">
+            {t("caja.verTurnero")}
+          </Link>
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function CajaAbierta() {
   const qc = useQueryClient();
   const [lineas, setLineas] = useState<Linea[]>([]);
   const [medioPago, setMedioPago] = useState<"E" | "T">("E");
@@ -120,7 +151,7 @@ export function CajaPage() {
         <p className="error lugar-error" role="alert">
           {errorCodigo}
         </p>
-        {lineas.length === 0 && <p className="detalle">Escaneá o escribí el código (ABC00001), o buscá por descripción y tocá Enter para agregarlo.</p>}
+        {lineas.length === 0 && <p className="detalle">Escaneá o escribí el código (MAP007000123), o buscá por descripción y tocá Enter para agregarlo.</p>}
         {lineas.length > 0 && (
           <table className="tabla lineas">
             <thead>
@@ -249,7 +280,7 @@ export function CajaPage() {
 // Comunidad (3 letras) + emprendedor (3 dígitos) + producto (6 dígitos): MAP007000123.
 const CODIGO = /^[A-Z]{3}\d{9}$/;
 
-// Un solo campo para buscar por código (ABC00001) o por descripción.
+// Un solo campo para buscar por código (MAP007000123) o por descripción.
 // Muestra hasta 8 sugerencias: flechas para moverse, Enter agrega, Escape limpia.
 function BuscadorProducto({
   onElegir,
@@ -284,7 +315,7 @@ function BuscadorProducto({
           ref={inputRef}
           type="search"
           className="buscador-caja"
-          placeholder="Código (ABC00001) o descripción"
+          placeholder="Código (MAP007000123) o descripción"
           value={texto}
           autoFocus
           autoComplete="off"

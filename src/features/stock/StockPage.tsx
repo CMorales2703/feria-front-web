@@ -102,7 +102,7 @@ function FormularioIngreso() {
     <form className="card form-linea" onSubmit={alEnviar}>
       <label>
         Código
-        <input value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="ABC00001" required maxLength={8} />
+        <input value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="MAP007000123" required maxLength={12} />
       </label>
       <label>
         Cantidad

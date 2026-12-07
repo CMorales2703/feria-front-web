@@ -3,6 +3,8 @@ import { Navigate, useLocation, useNavigate } from "react-router";
 import { ApiError } from "../../../shared/api/client";
 import { useAuth } from "../AuthProvider";
 import { Logo } from "../../../shared/ui/Logo";
+import { useT } from "../../../shared/i18n";
+import { IDIOMAS, type Idioma } from "../../../shared/i18n/textos";
 
 type EstadoNavegacion = { desde?: string; motivo?: "vencida" } | null;
 
@@ -12,6 +14,7 @@ export function LoginPage() {
   const location = useLocation();
   const nav = location.state as EstadoNavegacion;
 
+  const { t, idioma, setIdioma } = useT();
   const [usuario, setUsuario] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +30,7 @@ export function LoginPage() {
       const u = await login(usuario, password);
       navigate(u.debeCambiarPassword ? "/cambiar-password" : (nav?.desde ?? "/"), { replace: true });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "No se pudo conectar con el servidor");
+      setError(err instanceof ApiError ? err.message : t("login.sinConexion"));
     } finally {
       setEnviando(false);
     }
@@ -39,9 +42,9 @@ export function LoginPage() {
         <h1 className="logo-login">
           <Logo />
         </h1>
-        {nav?.motivo === "vencida" && <p className="aviso">Tu sesión venció. Volvé a entrar.</p>}
+        {nav?.motivo === "vencida" && <p className="aviso">{t("login.vencida")}</p>}
         <label>
-          Usuario
+          {t("login.usuario")}
           <input
             value={usuario}
             onChange={(e) => setUsuario(e.target.value)}
@@ -52,7 +55,7 @@ export function LoginPage() {
           />
         </label>
         <label>
-          Contraseña
+          {t("login.password")}
           <input
             type="password"
             value={password}
@@ -66,8 +69,18 @@ export function LoginPage() {
           {error}
         </p>
         <button type="submit" disabled={enviando}>
-          {enviando ? "Entrando…" : "Entrar"}
+          {enviando ? t("login.entrando") : t("login.entrar")}
         </button>
+        <label className="idioma-login">
+          {t("idioma.elegir")}
+          <select value={idioma} onChange={(e) => setIdioma(e.target.value as Idioma)}>
+            {(Object.keys(IDIOMAS) as Idioma[]).map((i) => (
+              <option key={i} value={i}>
+                {IDIOMAS[i]["idioma.nombre"]}
+              </option>
+            ))}
+          </select>
+        </label>
       </form>
     </div>
   );

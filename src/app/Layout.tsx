@@ -4,48 +4,58 @@ import { authApi } from "../features/auth/api";
 import { useAuth } from "../features/auth/AuthProvider";
 import type { Permiso } from "../features/auth/api";
 import { SesionPorVencer } from "../features/auth/components/SesionPorVencer";
+import { ConfirmarAsistencia } from "../features/turnos/ConfirmarAsistencia";
 import { Logo } from "../shared/ui/Logo";
 import { useTema } from "../shared/ui/tema";
+import { useT, type Clave } from "../shared/i18n";
+import { IDIOMAS, type Idioma } from "../shared/i18n/textos";
 
 type Item = { to: string; texto: string };
 type Grupo = { titulo: string; items: Item[] };
 
 // El menú se arma con los permisos del usuario: cada item aparece solo si
 // puede usarlo. Es solo comodidad: la API rechaza igual lo que no tenga permitido.
-function armarMenu(puede: (p: Permiso) => boolean): { sueltos: Item[]; grupos: Grupo[] } {
+function armarMenu(
+  puede: (p: Permiso) => boolean,
+  conEmprendimiento: boolean,
+  t: (c: Clave) => string,
+): { sueltos: Item[]; grupos: Grupo[] } {
   const si = (p: Permiso, item: Item) => (puede(p) ? [item] : []);
   const grupos: Grupo[] = [
     {
-      titulo: "Inventario",
+      titulo: t("menu.inventario"),
       items: [
-        ...si("productos.ver", { to: "/productos", texto: "Productos" }),
-        ...si("stock.ver", { to: "/stock", texto: "Ingresos de stock" }),
-        ...si("comunidades.ver", { to: "/comunidades", texto: "Comunidades" }),
-        ...si("emprendimientos.ver", { to: "/emprendimientos", texto: "Emprendedores" }),
+        ...si("productos.ver", { to: "/productos", texto: t("menu.productos") }),
+        ...si("stock.ver", { to: "/stock", texto: t("menu.stock") }),
+        ...si("comunidades.ver", { to: "/comunidades", texto: t("menu.comunidades") }),
+        ...si("emprendimientos.ver", { to: "/emprendimientos", texto: t("menu.emprendedores") }),
       ],
     },
     {
-      titulo: "Plata",
+      titulo: t("menu.plata"),
       items: [
-        ...si("saldos.ver", { to: "/saldos", texto: "Saldos" }),
-        ...si("retiros.ver", { to: "/retiros", texto: "Retiros" }),
+        ...si("saldos.ver", { to: "/saldos", texto: t("menu.saldos") }),
+        ...si("retiros.ver", { to: "/retiros", texto: t("menu.retiros") }),
       ],
     },
     {
-      titulo: "Admin",
+      titulo: t("menu.admin"),
       items: [
-        ...si("usuarios.gestionar", { to: "/usuarios", texto: "Usuarios" }),
-        ...si("roles.gestionar", { to: "/roles", texto: "Roles y permisos" }),
-        ...si("configuracion.gestionar", { to: "/configuracion", texto: "Configuración" }),
-        ...si("auditoria.ver", { to: "/auditoria", texto: "Auditoría" }),
+        ...si("reportes.ver", { to: "/reportes", texto: t("menu.reportes") }),
+        ...si("usuarios.gestionar", { to: "/usuarios", texto: t("menu.usuarios") }),
+        ...si("roles.gestionar", { to: "/roles", texto: t("menu.roles") }),
+        ...si("configuracion.gestionar", { to: "/configuracion", texto: t("menu.configuracion") }),
+        ...si("auditoria.ver", { to: "/auditoria", texto: t("menu.auditoria") }),
       ],
     },
   ];
   return {
     sueltos: [
-      { to: "/", texto: "Inicio" },
-      ...si("ventas.crear", { to: "/caja", texto: "Caja" }),
-      ...si("ventas.ver", { to: "/ventas", texto: "Ventas" }),
+      { to: "/", texto: t("menu.inicio") },
+      ...si("ventas.crear", { to: "/caja", texto: t("menu.caja") }),
+      ...si("ventas.ver", { to: "/ventas", texto: t("menu.ventas") }),
+      ...(conEmprendimiento && puede("saldos.ver") ? [{ to: "/mis-ventas", texto: t("menu.misVentas") }] : []),
+      ...(puede("turnos.anotarse") || puede("turnos.gestionar") ? [{ to: "/turnos", texto: t("menu.turnero") }] : []),
     ],
     grupos: grupos.filter((g) => g.items.length),
   };
@@ -119,7 +129,8 @@ export function Layout() {
   const { tema, alternar } = useTema();
   const [menuAbierto, setMenuAbierto] = useState(false);
   const { pathname } = useLocation();
-  const { sueltos, grupos } = armarMenu(puede);
+  const { t, idioma, setIdioma } = useT();
+  const { sueltos, grupos } = armarMenu(puede, !!usuario?.emprendimiento, t);
 
   // Al cambiar de pantalla, el menú del celular se cierra solo.
   useEffect(() => setMenuAbierto(false), [pathname]);
@@ -138,7 +149,7 @@ export function Layout() {
         </NavLink>
 
         {/* Escritorio: links sueltos y desplegables por grupo. */}
-        <nav className="menu-escritorio" aria-label="Menú principal">
+        <nav className="menu-escritorio" aria-label={t("menu.principal")}>
           {sueltos.map((i) => (
             <NavLink key={i.to} to={i.to} end={i.to === "/"}>
               {i.texto}
@@ -158,7 +169,7 @@ export function Layout() {
         {usuario && (
           <Desplegable
             className="perfil"
-            etiqueta={`Cuenta de ${usuario.nombre}`}
+            etiqueta={t("perfil.cuentaDe", { nombre: usuario.nombre })}
             boton={
               <span className="avatar">
                 {iniciales(usuario.nombre)}
@@ -168,22 +179,32 @@ export function Layout() {
             <div className="perfil-cabecera">
               <span className="avatar grande">{iniciales(usuario.nombre)}</span>
               <div>
-                <strong>Hola, {usuario.nombre.split(" ")[0]}</strong>
+                <strong>{t("perfil.hola", { nombre: usuario.nombre.split(" ")[0]! })}</strong>
                 <span className="detalle">
                   {usuario.usuario} · {usuario.rol.nombre}
                   {usuario.emprendimiento ? ` · ${usuario.emprendimiento.codigo}` : ""}
                 </span>
               </div>
             </div>
-            <NavLink to="/cambiar-password">Cambiar contraseña</NavLink>
+            <NavLink to="/cambiar-password">{t("perfil.cambiarPassword")}</NavLink>
+            <label className="item-menu idioma">
+              {t("idioma.elegir")}
+              <select value={idioma} onChange={(e) => setIdioma(e.target.value as Idioma)}>
+                {(Object.keys(IDIOMAS) as Idioma[]).map((i) => (
+                  <option key={i} value={i}>
+                    {IDIOMAS[i]["idioma.nombre"]}
+                  </option>
+                ))}
+              </select>
+            </label>
             <button type="button" className="item-menu" onClick={alternar}>
-              {tema === "dark" ? "☀ Modo claro" : "☾ Modo oscuro"}
+              {tema === "dark" ? t("perfil.modoClaro") : t("perfil.modoOscuro")}
             </button>
             <button type="button" className="item-menu" onClick={() => void authApi.logoutTodas().then(logout)}>
-              Cerrar sesión en todos lados
+              {t("perfil.salirTodos")}
             </button>
             <button type="button" className="item-menu salir" onClick={() => void logout()}>
-              Cerrar sesión
+              {t("perfil.salir")}
             </button>
           </Desplegable>
         )}
@@ -194,7 +215,7 @@ export function Layout() {
           onClick={() => setMenuAbierto((v) => !v)}
           aria-expanded={menuAbierto}
           aria-controls="menu-celular"
-          aria-label={menuAbierto ? "Cerrar menú" : "Abrir menú"}
+          aria-label={menuAbierto ? t("menu.cerrar") : t("menu.abrir")}
         >
           {menuAbierto ? "✕" : "☰"}
         </button>
@@ -202,7 +223,7 @@ export function Layout() {
 
       {/* Celular: el menú ocupa la pantalla, con una sección por grupo. */}
       {menuAbierto && (
-        <nav id="menu-celular" className="menu-celular no-imprimir" aria-label="Menú principal">
+        <nav id="menu-celular" className="menu-celular no-imprimir" aria-label={t("menu.principal")}>
           <div className="seccion">
             {sueltos.map((i) => (
               <NavLink key={i.to} to={i.to} end={i.to === "/"}>
@@ -227,6 +248,7 @@ export function Layout() {
         <Outlet />
       </main>
       <SesionPorVencer />
+      <ConfirmarAsistencia />
     </div>
   );
 }
