@@ -726,3 +726,16 @@ main section.caja > h1 { margin-bottom: 8px; }
 .logo-login { display: flex; justify-content: center; margin: 4px 0 12px; }
 .logo-login .logo-texto { flex-direction: column; gap: 8px; white-space: nowrap; }
 .logo-login svg { width: 96px; }
+
+/* ===== Turnero ===== */
+.turnero td { vertical-align: top; }
+.turnero tr.hoy td { background: var(--resaltado); }
+.turno-celda ul { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.turno-celda li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.turno-celda .etiqueta { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--chip); }
+.turno-celda .estado-asignado .etiqueta { background: var(--aviso-fondo); color: var(--alerta); }
+.turno-celda .estado-presente .etiqueta { background: var(--resaltado); color: var(--ok); }
+.turno-celda .estado-ausente .etiqueta { background: var(--error-fondo); color: var(--error); }
+.turno-celda.pasado { opacity: 0.85; }
+.acciones-turno { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+button.chico { padding: 4px 10px; font-size: 13px; height: auto; min-height: 0; }

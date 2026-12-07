@@ -4,6 +4,7 @@ import { authApi } from "../features/auth/api";
 import { useAuth } from "../features/auth/AuthProvider";
 import type { Permiso } from "../features/auth/api";
 import { SesionPorVencer } from "../features/auth/components/SesionPorVencer";
+import { ConfirmarAsistencia } from "../features/turnos/ConfirmarAsistencia";
 import { Logo } from "../shared/ui/Logo";
 import { useTema } from "../shared/ui/tema";
 
@@ -46,6 +47,7 @@ function armarMenu(puede: (p: Permiso) => boolean): { sueltos: Item[]; grupos: G
       { to: "/", texto: "Inicio" },
       ...si("ventas.crear", { to: "/caja", texto: "Caja" }),
       ...si("ventas.ver", { to: "/ventas", texto: "Ventas" }),
+      ...(puede("turnos.anotarse") || puede("turnos.gestionar") ? [{ to: "/turnos", texto: "Turnero" }] : []),
     ],
     grupos: grupos.filter((g) => g.items.length),
   };
@@ -227,6 +229,7 @@ export function Layout() {
         <Outlet />
       </main>
       <SesionPorVencer />
+      <ConfirmarAsistencia />
     </div>
   );
 }
