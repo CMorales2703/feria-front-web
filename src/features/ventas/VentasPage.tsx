@@ -74,7 +74,7 @@ export function VentasPage() {
                 <tr key={`${l.ventaId}-${l.codigo}-${i}`} className={l.anulada ? "anulada" : ""}>
                   <td>{l.ventaId}</td>
                   <td>{fechaCorta(l.fecha)}</td>
-                  <td>{l.turno}</td>
+                  <td>{l.turno === "M" ? t("comun.manana") : t("comun.tarde")}</td>
                   <td>{l.medioPago === "E" ? t("comun.efectivo") : t("comun.transfCorto")}</td>
                   <td>{l.codigo}</td>
                   <td>{l.descripcion}</td>
@@ -82,7 +82,7 @@ export function VentasPage() {
                   <td className="num">{l.cantidad}</td>
                   <td className="num">{formatCentavos(l.precioUnitarioCentavos)}</td>
                   <td className="num">{formatCentavos(l.subtotalCentavos)}</td>
-                  <td>{l.tipoCliente ?? ""}</td>
+                  <td>{l.tipoCliente === "turista" ? t("caja.turista") : l.tipoCliente === "residente" ? t("caja.residente") : ""}</td>
                   <td>{l.anulada ? t("comun.anulada") : (l.observaciones ?? "")}</td>
                   {puede("ventas.anular") && (
                     <td>

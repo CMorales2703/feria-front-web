@@ -2,7 +2,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { apiFetch } from "../../shared/api/client";
 import type { EventoAuditoria } from "../../shared/api/tipos";
 import { MensajeError } from "../../shared/ui/Error";
-import { useT } from "../../shared/i18n";
+import { textoOpcional, useT } from "../../shared/i18n";
 
 export function AuditoriaPage() {
   const { t, locale } = useT();
@@ -35,8 +35,8 @@ export function AuditoriaPage() {
               <tr key={e.id}>
                 <td>{new Date(e.creadoEn).toLocaleString(locale)}</td>
                 <td>{e.usuarioNombre ?? "-"}</td>
-                <td>{e.accion}</td>
-                <td>{e.entidad ? `${e.entidad} ${e.entidadId ?? ""}` : ""}</td>
+                <td title={e.accion}>{textoOpcional(t, `auditoria.accion.${e.accion}`, e.accion)}</td>
+                <td>{e.entidad ? `${textoOpcional(t, `auditoria.entidad.${e.entidad}`, e.entidad)} ${e.entidadId ?? ""}` : ""}</td>
                 <td className="detalle-json">{e.despues ? JSON.stringify(e.despues) : ""}</td>
                 <td>{e.ip}</td>
               </tr>

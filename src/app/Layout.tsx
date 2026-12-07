@@ -7,7 +7,7 @@ import { SesionPorVencer } from "../features/auth/components/SesionPorVencer";
 import { ConfirmarAsistencia } from "../features/turnos/ConfirmarAsistencia";
 import { Logo } from "../shared/ui/Logo";
 import { useTema } from "../shared/ui/tema";
-import { useT, type Clave } from "../shared/i18n";
+import { nombreRol, useT, type Clave } from "../shared/i18n";
 import { IDIOMAS, type Idioma } from "../shared/i18n/textos";
 
 type Item = { to: string; texto: string };
@@ -181,7 +181,7 @@ export function Layout() {
               <div>
                 <strong>{t("perfil.hola", { nombre: usuario.nombre.split(" ")[0]! })}</strong>
                 <span className="detalle">
-                  {usuario.usuario} · {usuario.rol.nombre}
+                  {usuario.usuario} · {nombreRol(t, usuario.rol)}
                   {usuario.emprendimiento ? ` · ${usuario.emprendimiento.codigo}` : ""}
                 </span>
               </div>
