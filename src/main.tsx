@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router/dom";
 import { router } from "./app/router";
 import { AuthProvider } from "./features/auth/AuthProvider";
+import { IdiomaProvider } from "./shared/i18n";
 // Inter viaja dentro de la app (no depende de Google Fonts ni de la fuente del sistema).
 import "@fontsource-variable/inter";
 import "./styles.css";
@@ -18,9 +19,11 @@ const queryClient = new QueryClient({
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <RouterProvider router={router} />
-      </AuthProvider>
+      <IdiomaProvider>
+        <AuthProvider>
+          <RouterProvider router={router} />
+        </AuthProvider>
+      </IdiomaProvider>
     </QueryClientProvider>
   </StrictMode>,
 );

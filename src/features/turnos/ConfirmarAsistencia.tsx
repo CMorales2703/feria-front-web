@@ -2,13 +2,15 @@ import { useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
 import { postJson } from "../../shared/api/client";
 import { useGuardar } from "../../shared/ui/hooks";
-import { NOMBRE_TURNO, useTurnosHoy } from "./api";
+import { useT } from "../../shared/i18n";
+import { useTurnosHoy } from "./api";
 
 // Al iniciar sesión el día de su turno, el cajero confirma si está en la feria.
 // Con "Sí" queda presente y se le habilita la caja; con "No" queda ausente
 // (eso cuenta para la comisión). "Más tarde" lo vuelve a preguntar al recargar.
 export function ConfirmarAsistencia() {
   const { puede } = useAuth();
+  const { t } = useT();
   const { data } = useTurnosHoy(puede("turnos.anotarse"));
   const [posponer, setPosponer] = useState(false);
   const confirmar = useGuardar(
@@ -22,21 +24,18 @@ export function ConfirmarAsistencia() {
   return (
     <div className="modal-fondo" role="presentation">
       <div className="modal" role="alertdialog" aria-modal="true" aria-labelledby="asistencia-titulo">
-        <h2 id="asistencia-titulo">¿Estás en la feria?</h2>
-        <p>
-          Hoy te toca la caja en el turno <strong>{NOMBRE_TURNO[pendiente.turno].toLowerCase()}</strong>. Confirmá si estás para
-          poder cobrar.
-        </p>
+        <h2 id="asistencia-titulo">{t("asistencia.titulo")}</h2>
+        <p>{t("asistencia.texto", { turno: t(pendiente.turno === "M" ? "comun.manana" : "comun.tarde").toLowerCase() })}</p>
         {confirmar.error && <p className="error">{confirmar.error.message}</p>}
         <div className="acciones">
           <button type="button" className="secundario" onClick={() => setPosponer(true)}>
-            Más tarde
+            {t("asistencia.masTarde")}
           </button>
           <button type="button" className="secundario" onClick={() => confirmar.mutate({ id: pendiente.id, presente: false })}>
-            No voy
+            {t("asistencia.noVoy")}
           </button>
           <button type="button" disabled={confirmar.isPending} onClick={() => confirmar.mutate({ id: pendiente.id, presente: true })}>
-            Sí, estoy
+            {t("asistencia.siEstoy")}
           </button>
         </div>
       </div>

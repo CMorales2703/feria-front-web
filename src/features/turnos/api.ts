@@ -37,11 +37,3 @@ export const useTurnosHoy = (habilitado = true) =>
     // Si cambia de turno (14 h) con la pantalla abierta, se entera solo.
     refetchInterval: 5 * 60_000,
   });
-
-export const NOMBRE_TURNO: Record<TurnoMT, string> = { M: "Mañana", T: "Tarde" };
-export const NOMBRE_ESTADO: Record<EstadoTurno, string> = {
-  anotado: "Anotado",
-  asignado: "Cajero",
-  presente: "Fue",
-  ausente: "No fue",
-};

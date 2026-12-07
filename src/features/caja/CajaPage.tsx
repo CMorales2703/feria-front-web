@@ -7,7 +7,8 @@ import { MensajeError } from "../../shared/ui/Error";
 import { formatCentavos } from "../../shared/ui/format";
 import { Link } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
-import { NOMBRE_TURNO, useTurnosHoy } from "../turnos/api";
+import { useTurnosHoy } from "../turnos/api";
+import { useT } from "../../shared/i18n";
 
 // Hoja "Ventas" de la planilla, pero como caja (igual que la de Pachakuti):
 // se busca o escanea el producto, se arma la venta y se cobra desde el pie,
@@ -26,24 +27,22 @@ function leerCantidad(texto: string): number | null {
 // verificar en cada venta). Quien ve toda la feria (Pewtun) cobra siempre.
 export function CajaPage() {
   const { usuario } = useAuth();
+  const { t } = useT();
   const conTurno = usuario?.rol.alcance !== "todo";
   const { data, isLoading } = useTurnosHoy(conTurno);
   if (!conTurno) return <CajaAbierta />;
-  if (isLoading || !data) return <p className="cargando">Cargando…</p>;
+  if (isLoading || !data) return <p className="cargando">{t("comun.cargando")}</p>;
   if (data.puedeVender) return <CajaAbierta />;
   const asignado = data.mios.find((t) => t.estado === "asignado" && t.turno === data.turnoActual);
   return (
     <section>
-      <h1>Caja</h1>
+      <h1>{t("menu.caja")}</h1>
       <div className="card">
-        <p>
-          La caja se habilita en tu turno, después de confirmar que estás en la feria. Ahora es el turno{" "}
-          <strong>{NOMBRE_TURNO[data.turnoActual].toLowerCase()}</strong>
-          {asignado ? " y te toca a vos: recargá la página para confirmar tu asistencia." : " y no estás como cajero."}
-        </p>
+        <p>{t("caja.cerrada", { turno: t(data.turnoActual === "M" ? "comun.manana" : "comun.tarde").toLowerCase() })}</p>
+        <p>{asignado ? t("caja.teToca") : t("caja.noCajero")}</p>
         <p>
           <Link to="/turnos" className="boton">
-            Ver el turnero
+            {t("caja.verTurnero")}
           </Link>
         </p>
       </div>
