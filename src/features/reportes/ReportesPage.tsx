@@ -4,6 +4,7 @@ import { apiFetch } from "../../shared/api/client";
 import { query } from "../../shared/api/consultas";
 import { MensajeError } from "../../shared/ui/Error";
 import { formatCentavos } from "../../shared/ui/format";
+import { useT, type Clave } from "../../shared/i18n";
 
 // Sección Reportes (Pewtun): un dashboard de toda la feria que vamos a ir
 // ampliando. Cada bloque es una tarjeta; para sumar un reporte nuevo se agrega
@@ -16,8 +17,6 @@ type Resumen = {
   asistencia: { turnosConCajero: number; presentes: number; ausentes: number; sinConfirmar: number };
   cajeros: { nombre: string; presentes: number; ausentes: number }[];
 };
-
-const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
 // Barra horizontal de una sola serie: el largo es la magnitud; el número va
 // al lado en color de texto, y el detalle aparece al pasar el mouse.
@@ -46,6 +45,8 @@ const Tarjeta = ({ titulo, valor }: { titulo: string; valor: string | number }) 
 );
 
 export function ReportesPage() {
+  const { t } = useT();
+  const dia = (d: number) => t(`dia.${d}` as Clave);
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
   const params = { desde, hasta };
@@ -57,69 +58,69 @@ export function ReportesPage() {
 
   return (
     <section>
-      <h1>Reportes</h1>
+      <h1>{t("reportes.titulo")}</h1>
       <div className="card form-linea">
         <label>
-          Desde
+          {t("comun.desde")}
           <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} />
         </label>
         <label>
-          Hasta
+          {t("comun.hasta")}
           <input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} />
         </label>
       </div>
       <MensajeError error={error} />
-      {isLoading && <p className="cargando">Cargando…</p>}
+      {isLoading && <p className="cargando">{t("comun.cargando")}</p>}
       {data && (
         <>
           <div className="tarjetas">
-            <Tarjeta titulo="Vendido en la feria" valor={formatCentavos(total)} />
-            <Tarjeta titulo="Comunidades" valor={data.porComunidad.length} />
-            <Tarjeta titulo="Turnos con cajero" valor={data.asistencia.turnosConCajero} />
-            <Tarjeta titulo="Cajeros que fueron" valor={data.asistencia.presentes} />
-            <Tarjeta titulo="No fueron / sin confirmar" valor={`${data.asistencia.ausentes} / ${data.asistencia.sinConfirmar}`} />
+            <Tarjeta titulo={t("reportes.vendido")} valor={formatCentavos(total)} />
+            <Tarjeta titulo={t("reportes.comunidades")} valor={data.porComunidad.length} />
+            <Tarjeta titulo={t("reportes.turnosConCajero")} valor={data.asistencia.turnosConCajero} />
+            <Tarjeta titulo={t("reportes.cajerosFueron")} valor={data.asistencia.presentes} />
+            <Tarjeta titulo={t("reportes.noFueron")} valor={`${data.asistencia.ausentes} / ${data.asistencia.sinConfirmar}`} />
           </div>
 
           <div className="tarjetas-alertas">
             <div className="card">
-              <h2>Ventas por comunidad</h2>
+              <h2>{t("reportes.porComunidad")}</h2>
               <Barras
                 filas={data.porComunidad.map((c) => ({
                   clave: String(c.id),
                   etiqueta: `${c.nomenclatura} · ${c.nombre}`,
                   valor: c.ventasCentavos,
-                  detalle: `${c.nombre}: ${formatCentavos(c.ventasCentavos)} · ${c.unidades} unidades · ${c.emprendedores} emprendedores`,
+                  detalle: t("reportes.detalleComunidad", { nombre: c.nombre, total: formatCentavos(c.ventasCentavos), unidades: c.unidades, emprendedores: c.emprendedores }),
                 }))}
               />
             </div>
             <div className="card">
-              <h2>Ventas por día de la semana</h2>
+              <h2>{t("reportes.porDia")}</h2>
               <Barras
                 filas={[1, 2, 3, 4, 5, 6, 0].map((d) => {
                   const v = data.porDiaSemana.find((x) => x.dia === d)?.totalCentavos ?? 0;
-                  return { clave: String(d), etiqueta: DIAS[d]!, valor: v, detalle: `${DIAS[d]}: ${formatCentavos(v)}` };
+                  return { clave: String(d), etiqueta: dia(d), valor: v, detalle: `${dia(d)}: ${formatCentavos(v)}` };
                 })}
               />
-              <h2>Por turno</h2>
+              <h2>{t("reportes.porTurno")}</h2>
               <Barras
-                filas={data.porTurno.map((t) => ({
-                  clave: t.turno,
-                  etiqueta: t.turno === "M" ? "Mañana" : "Tarde",
-                  valor: t.totalCentavos,
-                  detalle: `${t.ventas} ventas · ${formatCentavos(t.totalCentavos)}`,
+                filas={data.porTurno.map((x) => ({
+                  clave: x.turno,
+                  etiqueta: x.turno === "M" ? t("comun.manana") : t("comun.tarde"),
+                  valor: x.totalCentavos,
+                  detalle: t("reportes.detalleTurno", { n: x.ventas, total: formatCentavos(x.totalCentavos) }),
                 }))}
               />
             </div>
           </div>
 
           <div className="card tabla-scroll">
-            <h2>Asistencia de cajeros</h2>
+            <h2>{t("reportes.asistencia")}</h2>
             <table className="tabla">
               <thead>
                 <tr>
-                  <th>Cajero</th>
-                  <th className="num">Turnos que fue</th>
-                  <th className="num">Turnos que no fue</th>
+                  <th>{t("reportes.cajero")}</th>
+                  <th className="num">{t("reportes.fue")}</th>
+                  <th className="num">{t("reportes.noFue")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -133,14 +134,14 @@ export function ReportesPage() {
                 {!data.cajeros.length && (
                   <tr>
                     <td colSpan={3} className="ayuda">
-                      Todavía no hay asistencias marcadas en el turnero.
+                      {t("reportes.sinAsistencias")}
                     </td>
                   </tr>
                 )}
               </tbody>
             </table>
           </div>
-          <p className="ayuda">Esta sección va a ir sumando reportes. Contanos cuáles necesitan.</p>
+          <p className="ayuda">{t("reportes.mas")}</p>
         </>
       )}
     </section>

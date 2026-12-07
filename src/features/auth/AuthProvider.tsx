@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { EVENTO_SESION_VENCIDA } from "../../shared/api/client";
+import { useT, type Idioma } from "../../shared/i18n";
 import { authApi, type Permiso, type Sesion, type Usuario } from "./api";
 
 type Estado =
@@ -20,6 +21,8 @@ type AuthContexto = {
   marcarVencida: () => void;
   // Para actualizar datos del usuario sin pedir /me (ej: después de cambiar la contraseña).
   actualizarUsuario: (cambios: Partial<Usuario>) => void;
+  // Cambia el idioma de la pantalla y, con sesión, lo guarda en el perfil.
+  elegirIdioma: (idioma: Idioma) => void;
 };
 
 const Contexto = createContext<AuthContexto | null>(null);
@@ -34,6 +37,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [estado, setEstado] = useState<Estado>({ tipo: "cargando" });
   const queryClient = useQueryClient();
   const canal = useRef<BroadcastChannel | null>(null);
+  const { idioma, setIdioma } = useT();
+  const idiomaActual = useRef(idioma);
+  idiomaActual.current = idioma;
 
   const aplicar = useCallback(
     (nuevo: Estado, avisarOtrasPestanas = true) => {
@@ -74,6 +80,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [aplicar, queryClient]);
 
+  // Al iniciar sesión manda el idioma del perfil (y queda guardado en el
+  // dispositivo para el próximo login). Si el usuario nunca eligió, se guarda
+  // en su perfil el que está viendo ahora.
+  const usuarioId = estado.tipo === "logueado" ? estado.sesion.usuario.id : null;
+  const idiomaPerfil = estado.tipo === "logueado" ? estado.sesion.usuario.idioma : null;
+  useEffect(() => {
+    if (usuarioId === null) return;
+    if (idiomaPerfil) {
+      setIdioma(idiomaPerfil);
+    } else {
+      const actual = idiomaActual.current;
+      authApi
+        .guardarIdioma(actual)
+        .then(() =>
+          setEstado((e) =>
+            e.tipo === "logueado" && e.sesion.usuario.id === usuarioId
+              ? { ...e, sesion: { ...e.sesion, usuario: { ...e.sesion.usuario, idioma: actual } } }
+              : e,
+          ),
+        )
+        .catch(() => undefined); // si falla, se reintenta en el próximo login
+    }
+    // Solo al cambiar de usuario o de idioma del perfil.
+  }, [usuarioId, idiomaPerfil, setIdioma]);
+
   const valor = useMemo<AuthContexto>(
     () => ({
       estado,
@@ -100,8 +131,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             ? { ...actual, sesion: { ...actual.sesion, usuario: { ...actual.sesion.usuario, ...cambios } } }
             : actual,
         ),
+      elegirIdioma: (nuevo) => {
+        setIdioma(nuevo);
+        if (estado.tipo !== "logueado") return;
+        authApi
+          .guardarIdioma(nuevo)
+          .then(() =>
+            setEstado((e) =>
+              e.tipo === "logueado" ? { ...e, sesion: { ...e.sesion, usuario: { ...e.sesion.usuario, idioma: nuevo } } } : e,
+            ),
+          )
+          .catch(() => undefined); // queda al menos en este dispositivo
+      },
     }),
-    [estado, aplicar],
+    [estado, aplicar, setIdioma],
   );
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

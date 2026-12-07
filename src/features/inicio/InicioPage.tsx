@@ -8,16 +8,18 @@ import type { Tablero } from "../../shared/api/tipos";
 import { MensajeError } from "../../shared/ui/Error";
 import { formatCentavos } from "../../shared/ui/format";
 import { fechaCorta } from "../../shared/ui/hooks";
+import { useT } from "../../shared/i18n";
 
 // Hojas "TABLERO" y "Resumen VENTAS x día".
 export function InicioPage() {
   const { usuario, puede } = useAuth();
+  const { t } = useT();
   return (
     <section>
-      <h1>Hola, {usuario?.nombre}</h1>
+      <h1>{t("perfil.hola", { nombre: usuario?.nombre ?? "" })}</h1>
       {usuario?.emprendimiento && (
         <p>
-          Estás viendo los datos de{" "}
+          {t("inicio.viendo")}{" "}
           <strong>{usuario.emprendimiento.nombre}</strong> (
           {usuario.emprendimiento.codigo}).
         </p>
@@ -26,17 +28,17 @@ export function InicioPage() {
         <p>
           {usuario.comunidades.length ? (
             <>
-              Tenés a cargo: <strong>{usuario.comunidades.map((c) => `${c.nombre} (${c.nomenclatura})`).join(", ")}</strong>.
+              {t("inicio.aCargo")} <strong>{usuario.comunidades.map((c) => `${c.nombre} (${c.nomenclatura})`).join(", ")}</strong>.
             </>
           ) : (
-            "Todavía no tenés comunidades a cargo. Pedile al Pewtun que te asigne una."
+            t("inicio.sinComunidades")
           )}
         </p>
       )}
       {puede("ventas.crear") && (
         <p>
           <Link to="/caja" className="boton">
-            Ir a la caja
+            {t("inicio.irCaja")}
           </Link>
         </p>
       )}
@@ -46,10 +48,11 @@ export function InicioPage() {
 }
 
 function TableroVentas() {
+  const { t } = useT();
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
   const params = { desde, hasta };
-  const { data: t, error } = useQuery({
+  const { data: tab, error } = useQuery({
     queryKey: ["tablero", params],
     queryFn: () => apiFetch<Tablero>(`/tablero?${query(params)}`),
   });
@@ -57,7 +60,7 @@ function TableroVentas() {
     <>
       <div className="card form-linea">
         <label>
-          Desde
+          {t("comun.desde")}
           <input
             type="date"
             value={desde}
@@ -65,7 +68,7 @@ function TableroVentas() {
           />
         </label>
         <label>
-          Hasta
+          {t("comun.hasta")}
           <input
             type="date"
             value={hasta}
@@ -74,55 +77,55 @@ function TableroVentas() {
         </label>
       </div>
       <MensajeError error={error} />
-      {t && (
+      {tab && (
         <>
           <div className="tarjetas">
             <Tarjeta
-              titulo="Total vendido"
-              valor={formatCentavos(t.totalCentavos)}
+              titulo={t("inicio.totalVendido")}
+              valor={formatCentavos(tab.totalCentavos)}
             />
             <Tarjeta
-              titulo="Efectivo"
-              valor={formatCentavos(t.efectivoCentavos)}
+              titulo={t("comun.efectivo")}
+              valor={formatCentavos(tab.efectivoCentavos)}
             />
             <Tarjeta
-              titulo="Transferencia"
-              valor={formatCentavos(t.transferenciaCentavos)}
+              titulo={t("comun.transferencia")}
+              valor={formatCentavos(tab.transferenciaCentavos)}
             />
-            <Tarjeta titulo="Ventas" valor={String(t.ventas)} />
-            <Tarjeta titulo="Productos vendidos" valor={String(t.unidades)} />
+            <Tarjeta titulo={t("comun.ventas")} valor={String(tab.ventas)} />
+            <Tarjeta titulo={t("inicio.productosVendidos")} valor={String(tab.unidades)} />
             <Tarjeta
-              titulo="Venta promedio"
+              titulo={t("inicio.promedio")}
               valor={
-                t.ventas
-                  ? formatCentavos(Math.round(t.totalCentavos / t.ventas))
+                tab.ventas
+                  ? formatCentavos(Math.round(tab.totalCentavos / tab.ventas))
                   : "-"
               }
             />
             <Tarjeta
-              titulo="Turistas / residentes"
-              valor={`${t.turistas} / ${t.residentes}`}
+              titulo={t("inicio.turistas")}
+              valor={`${tab.turistas} / ${tab.residentes}`}
             />
           </div>
           <div className="fila-doble">
             <div className="card">
-              <h2>Por día y turno</h2>
+              <h2>{t("inicio.porDia")}</h2>
               <div className="tabla-scroll">
                 <table className="tabla">
                   <thead>
                     <tr>
-                      <th>Día</th>
-                      <th>Turno</th>
-                      <th className="num">Efectivo</th>
-                      <th className="num">Transf.</th>
-                      <th className="num">Ventas</th>
+                      <th>{t("inicio.dia")}</th>
+                      <th>{t("comun.turno")}</th>
+                      <th className="num">{t("comun.efectivo")}</th>
+                      <th className="num">{t("comun.transfCorto")}</th>
+                      <th className="num">{t("comun.ventas")}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {t.porDia.map((d) => (
+                    {tab.porDia.map((d) => (
                       <tr key={d.fecha + d.turno}>
                         <td>{fechaCorta(d.fecha)}</td>
-                        <td>{d.turno === "M" ? "Mañana" : "Tarde"}</td>
+                        <td>{d.turno === "M" ? t("comun.manana") : t("comun.tarde")}</td>
                         <td className="num">
                           {formatCentavos(d.efectivoCentavos)}
                         </td>
@@ -137,19 +140,19 @@ function TableroVentas() {
               </div>
             </div>
             <div className="card">
-              <h2>Más vendidos</h2>
+              <h2>{t("inicio.masVendidos")}</h2>
               <div className="tabla-scroll">
                 <table className="tabla">
                   <thead>
                     <tr>
-                      <th>Código</th>
-                      <th>Producto</th>
-                      <th className="num">Unid.</th>
-                      <th className="num">Total</th>
+                      <th>{t("comun.codigo")}</th>
+                      <th>{t("inicio.producto")}</th>
+                      <th className="num">{t("inicio.unid")}</th>
+                      <th className="num">{t("comun.total")}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {t.topProductos.map((p) => (
+                    {tab.topProductos.map((p) => (
                       <tr key={p.codigo}>
                         <td>{p.codigo}</td>
                         <td>{p.descripcion}</td>

@@ -2,8 +2,10 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { apiFetch } from "../../shared/api/client";
 import type { EventoAuditoria } from "../../shared/api/tipos";
 import { MensajeError } from "../../shared/ui/Error";
+import { useT } from "../../shared/i18n";
 
 export function AuditoriaPage() {
+  const { t, locale } = useT();
   const { data, error, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
     queryKey: ["auditoria"],
     initialPageParam: null as number | null,
@@ -14,24 +16,24 @@ export function AuditoriaPage() {
   const eventos = data?.pages.flatMap((p) => p.data) ?? [];
   return (
     <section>
-      <h1>Auditoría</h1>
+      <h1>{t("auditoria.titulo")}</h1>
       <MensajeError error={error} />
       <div className="card tabla-scroll">
         <table className="tabla">
           <thead>
             <tr>
-              <th>Cuándo</th>
-              <th>Quién</th>
-              <th>Acción</th>
-              <th>Sobre</th>
-              <th>Detalle</th>
-              <th>IP</th>
+              <th>{t("auditoria.cuando")}</th>
+              <th>{t("auditoria.quien")}</th>
+              <th>{t("auditoria.accion")}</th>
+              <th>{t("auditoria.sobre")}</th>
+              <th>{t("auditoria.detalle")}</th>
+              <th>{t("auditoria.ip")}</th>
             </tr>
           </thead>
           <tbody>
             {eventos.map((e) => (
               <tr key={e.id}>
-                <td>{new Date(e.creadoEn).toLocaleString("es-AR")}</td>
+                <td>{new Date(e.creadoEn).toLocaleString(locale)}</td>
                 <td>{e.usuarioNombre ?? "-"}</td>
                 <td>{e.accion}</td>
                 <td>{e.entidad ? `${e.entidad} ${e.entidadId ?? ""}` : ""}</td>
@@ -44,7 +46,7 @@ export function AuditoriaPage() {
       </div>
       {hasNextPage && (
         <button className="secundario" disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>
-          Ver más
+          {t("comun.verMas")}
         </button>
       )}
     </section>

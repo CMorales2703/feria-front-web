@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
-import { ApiError } from "../../../shared/api/client";
 import { authApi } from "../api";
 import { useAuth } from "../AuthProvider";
+import { mensajeDeError, useT } from "../../../shared/i18n";
 
 export function CambiarPasswordPage() {
   const { usuario, actualizarUsuario } = useAuth();
+  const { t } = useT();
   const navigate = useNavigate();
   const [actual, setActual] = useState("");
   const [nueva, setNueva] = useState("");
@@ -17,8 +18,8 @@ export function CambiarPasswordPage() {
 
   const alEnviar = async (e: FormEvent) => {
     e.preventDefault();
-    if (nueva !== repetida) return setError("Las contraseñas nuevas no coinciden");
-    if (nueva.length < 10) return setError("La contraseña nueva tiene que tener al menos 10 caracteres");
+    if (nueva !== repetida) return setError(t("password.noCoinciden"));
+    if (nueva.length < 10) return setError(t("password.corta"));
     setEnviando(true);
     setError(null);
     try {
@@ -26,7 +27,7 @@ export function CambiarPasswordPage() {
       actualizarUsuario({ debeCambiarPassword: false });
       navigate("/", { replace: true });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "No se pudo conectar con el servidor");
+      setError(mensajeDeError(t, err));
     } finally {
       setEnviando(false);
     }
@@ -35,12 +36,12 @@ export function CambiarPasswordPage() {
   return (
     <section>
       <form className="card form" onSubmit={(e) => void alEnviar(e)}>
-        <h1>Cambiar contraseña</h1>
+        <h1>{t("password.titulo")}</h1>
         {obligatoria && (
-          <p className="aviso">Entraste con una contraseña temporal. Elegí una nueva para continuar.</p>
+          <p className="aviso">{t("password.temporal")}</p>
         )}
         <label>
-          Contraseña actual
+          {t("password.actual")}
           <input
             type="password"
             value={actual}
@@ -50,7 +51,7 @@ export function CambiarPasswordPage() {
           />
         </label>
         <label>
-          Contraseña nueva (mínimo 10 caracteres)
+          {t("password.nueva")}
           <input
             type="password"
             value={nueva}
@@ -60,7 +61,7 @@ export function CambiarPasswordPage() {
           />
         </label>
         <label>
-          Repetí la nueva
+          {t("password.repetir")}
           <input
             type="password"
             value={repetida}
@@ -71,7 +72,7 @@ export function CambiarPasswordPage() {
         </label>
         {error && <p className="error">{error}</p>}
         <button type="submit" disabled={enviando}>
-          {enviando ? "Guardando…" : "Guardar"}
+          {enviando ? t("comun.guardando") : t("comun.guardar")}
         </button>
       </form>
     </section>

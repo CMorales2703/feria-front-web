@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useRef, useState, type RefObject } from "react";
-import { ApiError, apiFetch, postJson } from "../../shared/api/client";
+import { apiFetch, postJson } from "../../shared/api/client";
 import { useProductos } from "../../shared/api/consultas";
 import type { Producto } from "../../shared/api/tipos";
 import { MensajeError } from "../../shared/ui/Error";
@@ -8,7 +8,7 @@ import { formatCentavos } from "../../shared/ui/format";
 import { Link } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
 import { useTurnosHoy } from "../turnos/api";
-import { useT } from "../../shared/i18n";
+import { mensajeDeError, useT } from "../../shared/i18n";
 
 // Hoja "Ventas" de la planilla, pero como caja (igual que la de Pachakuti):
 // se busca o escanea el producto, se arma la venta y se cobra desde el pie,
@@ -51,6 +51,7 @@ export function CajaPage() {
 }
 
 function CajaAbierta() {
+  const { t } = useT();
   const qc = useQueryClient();
   const [lineas, setLineas] = useState<Linea[]>([]);
   const [medioPago, setMedioPago] = useState<"E" | "T">("E");
@@ -72,10 +73,10 @@ function CajaAbierta() {
   const total = calculadas.reduce((s, l) => s + (l.subtotal ?? 0), 0);
 
   const problemas: string[] = [];
-  if (lineas.length === 0) problemas.push("Buscá un producto por código o descripción para empezar");
-  if (calculadas.some((l) => l.cantidadNum == null)) problemas.push("Revisá las cantidades");
+  if (lineas.length === 0) problemas.push(t("caja.empezar"));
+  if (calculadas.some((l) => l.cantidadNum == null)) problemas.push(t("caja.revisarCantidades"));
   const sinStock = calculadas.find((l) => l.sinStock);
-  if (sinStock) problemas.push(`No hay stock suficiente de ${sinStock.producto.codigo}: quedan ${sinStock.producto.stock}`);
+  if (sinStock) problemas.push(t("caja.sinStockSuficiente", { codigo: sinStock.producto.codigo, n: sinStock.producto.stock ?? 0 }));
 
   const limpiar = () => {
     setLineas([]);
@@ -109,7 +110,7 @@ function CajaAbierta() {
     const existente = lineasActuales.current.find((l) => l.producto.id === p.id);
     const nueva = (existente ? (leerCantidad(existente.cantidad) ?? 0) : 0) + 1;
     if (p.stock !== undefined && nueva > p.stock) {
-      setErrorCodigo(p.stock <= 0 ? `${p.codigo} no tiene stock` : `Stock insuficiente de ${p.codigo}: quedan ${p.stock}`);
+      setErrorCodigo(p.stock <= 0 ? t("caja.sinStock", { codigo: p.codigo }) : t("caja.stockInsuficiente", { codigo: p.codigo, n: p.stock }));
       return false;
     }
     const siguientes = existente
@@ -125,7 +126,7 @@ function CajaAbierta() {
     try {
       return sumar(await apiFetch<Producto>(`/productos/codigo/${cod}`));
     } catch (err) {
-      setErrorCodigo(err instanceof ApiError ? err.message : "No se pudo buscar el producto");
+      setErrorCodigo(mensajeDeError(t, err, "caja.noBusco"));
       return false;
     }
   };
@@ -134,32 +135,33 @@ function CajaAbierta() {
 
   return (
     <section className="caja con-pie">
-      <h1>Caja</h1>
+      <h1>{t("caja.titulo")}</h1>
       {ultima && (
         <div className="card venta-ok">
           <p className="ok">
-            <strong>Venta #{ultima.id} registrada</strong> por {formatCentavos(ultima.totalCentavos)} ({ultima.medioPago === "E" ? "efectivo" : "transferencia"}).
+            <strong>{t("caja.ventaOk", { id: ultima.id })}</strong>{" "}
+            {t("caja.ventaPor", { total: formatCentavos(ultima.totalCentavos), medio: ultima.medioPago === "E" ? t("caja.efectivoMin") : t("caja.transferenciaMin") })}
           </p>
         </div>
       )}
 
       <div className="card venta-actual">
-        <h2>En esta venta</h2>
+        <h2>{t("caja.enEstaVenta")}</h2>
         <div className="buscador-caja-envoltorio">
           <BuscadorProducto onElegir={sumar} onCodigo={porCodigo} inputRef={buscador} />
         </div>
         <p className="error lugar-error" role="alert">
           {errorCodigo}
         </p>
-        {lineas.length === 0 && <p className="detalle">Escaneá o escribí el código (MAP007000123), o buscá por descripción y tocá Enter para agregarlo.</p>}
+        {lineas.length === 0 && <p className="detalle">{t("caja.ayudaVacia")}</p>}
         {lineas.length > 0 && (
           <table className="tabla lineas">
             <thead>
               <tr>
-                <th>Producto</th>
-                <th className="num">Cantidad</th>
-                <th className="num">Precio</th>
-                <th className="num">Subtotal</th>
+                <th>{t("caja.producto")}</th>
+                <th className="num">{t("comun.cantidad")}</th>
+                <th className="num">{t("productos.precio")}</th>
+                <th className="num">{t("caja.subtotal")}</th>
                 <th />
               </tr>
             </thead>
@@ -180,13 +182,13 @@ function CajaAbierta() {
                       value={l.cantidad}
                       onChange={(e) => cambiarCantidad(l.producto.id, e.target.value)}
                       inputMode="numeric"
-                      aria-label={`Cantidad de ${l.producto.codigo}`}
+                      aria-label={t("caja.cantidadDe", { codigo: l.producto.codigo })}
                       aria-invalid={l.cantidadNum == null || l.sinStock}
                       // Enter en la cantidad vuelve al buscador, para seguir con el próximo producto.
                       onKeyDown={(e) => e.key === "Enter" && buscador.current?.focus()}
                     />{" "}
-                    u
-                    {l.producto.stock !== undefined && <span className="equivalente">{l.producto.stock} en stock</span>}
+                    {t("caja.unidad")}
+                    {l.producto.stock !== undefined && <span className="equivalente">{t("caja.enStock", { n: l.producto.stock })}</span>}
                   </td>
                   <td className="num">{formatCentavos(l.producto.precioCentavos)}</td>
                   <td className="num">{l.subtotal == null ? "—" : formatCentavos(l.subtotal)}</td>
@@ -195,9 +197,9 @@ function CajaAbierta() {
                       type="button"
                       className="secundario"
                       onClick={() => setLineas((ls) => ls.filter((x) => x.producto.id !== l.producto.id))}
-                      aria-label={`Quitar ${l.producto.codigo}`}
+                      aria-label={t("caja.quitarDe", { codigo: l.producto.codigo })}
                     >
-                      Quitar
+                      {t("caja.quitar")}
                     </button>
                   </td>
                 </tr>
@@ -206,7 +208,7 @@ function CajaAbierta() {
             <tfoot>
               <tr>
                 <td colSpan={3} className="num">
-                  <strong>Total</strong>
+                  <strong>{t("comun.total")}</strong>
                 </td>
                 <td className="num total-caja">{formatCentavos(total)}</td>
                 <td />
@@ -218,24 +220,24 @@ function CajaAbierta() {
 
       {lineas.length > 0 && (
         <div className="card">
-          <h2>Pago</h2>
+          <h2>{t("caja.pago")}</h2>
           <div className="form-linea pago">
             <label className="check">
               <input type="radio" name="medio-pago" checked={medioPago === "E"} onChange={() => setMedioPago("E")} />
-              Efectivo
+              {t("comun.efectivo")}
             </label>
             <label className="check">
               <input type="radio" name="medio-pago" checked={medioPago === "T"} onChange={() => setMedioPago("T")} />
-              Transferencia
+              {t("comun.transferencia")}
             </label>
           </div>
           <div className="form-linea">
-            <span className="detalle">Cliente:</span>
+            <span className="detalle">{t("caja.cliente")}</span>
             {(
               [
-                ["", "Sin dato"],
-                ["turista", "Turista"],
-                ["residente", "Residente"],
+                ["", t("caja.sinDato")],
+                ["turista", t("caja.turista")],
+                ["residente", t("caja.residente")],
               ] as const
             ).map(([valor, texto]) => (
               <label className="check" key={valor}>
@@ -250,8 +252,8 @@ function CajaAbierta() {
               value={observaciones}
               onChange={(e) => setObservaciones(e.target.value)}
               maxLength={300}
-              placeholder={medioPago === "T" ? "N° de operación de la transferencia" : "Observaciones (opcional)"}
-              aria-label={medioPago === "T" ? "N° de operación" : "Observaciones"}
+              placeholder={medioPago === "T" ? t("caja.nroOperacion") : t("caja.obsOpcional")}
+              aria-label={medioPago === "T" ? t("caja.nroOperacionCorto") : t("comun.observaciones")}
             />
           </div>
         </div>
@@ -266,10 +268,10 @@ function CajaAbierta() {
             {problemas[0] && <span className={lineas.length > 0 ? "alerta-roja" : "detalle"}>{problemas[0]}</span>}
           </span>
           <button type="button" className="secundario" onClick={limpiar} disabled={lineas.length === 0 || vender.isPending}>
-            Cancelar
+            {t("comun.cancelar")}
           </button>
           <button type="button" className="cobrar" onClick={() => vender.mutate()} disabled={problemas.length > 0 || vender.isPending}>
-            {vender.isPending ? "Cobrando…" : `Cobrar ${formatCentavos(total)}`}
+            {vender.isPending ? t("caja.cobrando") : t("caja.cobrar", { total: formatCentavos(total) })}
           </button>
         </div>
       </div>
@@ -291,6 +293,7 @@ function BuscadorProducto({
   onCodigo: (codigo: string) => Promise<boolean>;
   inputRef: RefObject<HTMLInputElement | null>;
 }) {
+  const { t } = useT();
   const [texto, setTexto] = useState("");
   const [marcado, setMarcado] = useState(0);
   const q = useDeferredValue(texto.trim());
@@ -310,12 +313,12 @@ function BuscadorProducto({
   return (
     <>
       <label>
-        Producto
+        {t("caja.producto")}
         <input
           ref={inputRef}
           type="search"
           className="buscador-caja"
-          placeholder="Código (MAP007000123) o descripción"
+          placeholder={t("caja.buscarPlaceholder")}
           value={texto}
           autoFocus
           autoComplete="off"
@@ -347,7 +350,7 @@ function BuscadorProducto({
       </label>
       {abierta && (
         <ul className="sugerencias" id="sugerencias-caja" role="listbox">
-          {lista.length === 0 && <li className="sin-resultados">No hay productos con "{q}"</li>}
+          {lista.length === 0 && <li className="sin-resultados">{t("caja.sinResultados", { q })}</li>}
           {lista.map((p, i) => (
             <li
               key={p.id}
@@ -366,7 +369,7 @@ function BuscadorProducto({
                 <br />
                 <small>{p.emprendimiento.nombre}</small>
               </span>
-              {p.stock !== undefined && <span className={`chip-stock ${p.stock <= 0 ? "sin" : ""}`}>{p.stock} en stock</span>}
+              {p.stock !== undefined && <span className={`chip-stock ${p.stock <= 0 ? "sin" : ""}`}>{t("caja.enStock", { n: p.stock })}</span>}
               <span className="sugerencia-precio">{formatCentavos(p.precioCentavos)}</span>
             </li>
           ))}

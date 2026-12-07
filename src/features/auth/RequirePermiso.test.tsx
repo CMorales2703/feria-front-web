@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { RequirePermiso } from "./components/RequireAuth";
+import { IDIOMA_POR_DEFECTO, traducir } from "../../shared/i18n";
 
 const permisos = new Set<string>(["ventas.ver"]);
 vi.mock("./AuthProvider", () => ({ useAuth: () => ({ puede: (p: string) => permisos.has(p) }) }));
@@ -28,6 +29,7 @@ describe("RequirePermiso (navegación forzada por URL)", () => {
   it("escribir la URL sin el permiso muestra 'Sin acceso'", () => {
     abrir("/usuarios");
     expect(screen.queryByText("pantalla usuarios")).toBeNull();
-    expect(screen.getByText("Sin acceso")).toBeTruthy();
+    // Sin IdiomaProvider se usa el idioma por defecto.
+    expect(screen.getByText(traducir(IDIOMA_POR_DEFECTO, "acceso.titulo"))).toBeTruthy();
   });
 });

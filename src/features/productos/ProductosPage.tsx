@@ -7,10 +7,12 @@ import { MensajeError } from "../../shared/ui/Error";
 import { centavosAInput, formatCentavos, pesosACentavos } from "../../shared/ui/format";
 import { useGuardar } from "../../shared/ui/hooks";
 import { SelectorEmprendimiento } from "../../shared/ui/SelectorEmprendimiento";
+import { useT } from "../../shared/i18n";
 
 // Hoja "Stock FINAL": catálogo con código MAP007000123, precio y stock calculado.
 export function ProductosPage() {
   const { puede } = useAuth();
+  const { t } = useT();
   const [q, setQ] = useState("");
   const [emp, setEmp] = useState<number>();
   const [inactivos, setInactivos] = useState(false);
@@ -21,38 +23,38 @@ export function ProductosPage() {
   return (
     <section>
       <div className="encabezado">
-        <h1>Productos</h1>
-        {puede("productos.gestionar") && <button onClick={() => setEditando("nuevo")}>Nuevo producto</button>}
+        <h1>{t("productos.titulo")}</h1>
+        {puede("productos.gestionar") && <button onClick={() => setEditando("nuevo")}>{t("productos.nuevo")}</button>}
       </div>
       <div className="card form-linea">
         <label>
-          Buscar
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Código o descripción" />
+          {t("comun.buscar")}
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("productos.buscarAyuda")} />
         </label>
         <SelectorEmprendimiento valor={emp} onCambio={setEmp} />
         <label className="check">
-          <input type="checkbox" checked={inactivos} onChange={(e) => setInactivos(e.target.checked)} /> Ver dados de baja
+          <input type="checkbox" checked={inactivos} onChange={(e) => setInactivos(e.target.checked)} /> {t("productos.verBaja")}
         </label>
       </div>
       {editando && <FormularioProducto producto={editando === "nuevo" ? null : editando} onCerrar={() => setEditando(null)} />}
       <MensajeError error={error} />
-      {isLoading && <p className="cargando">Cargando…</p>}
+      {isLoading && <p className="cargando">{t("comun.cargando")}</p>}
       <div className="card tabla-scroll">
         <table className="tabla">
           <thead>
             <tr>
-              <th>Código</th>
-              <th>Descripción</th>
-              <th>Emprendedor</th>
-              <th className="num">Precio</th>
+              <th>{t("comun.codigo")}</th>
+              <th>{t("comun.descripcion")}</th>
+              <th>{t("comun.emprendedor")}</th>
+              <th className="num">{t("productos.precio")}</th>
               {conStock && (
                 <>
-                  <th className="num">Ingresado</th>
-                  <th className="num">Vendido</th>
-                  <th className="num">Stock</th>
+                  <th className="num">{t("productos.ingresado")}</th>
+                  <th className="num">{t("productos.vendido")}</th>
+                  <th className="num">{t("productos.stock")}</th>
                 </>
               )}
-              <th>Fiscalizado</th>
+              <th>{t("productos.fiscalizado")}</th>
               {puede("productos.gestionar") && <th />}
             </tr>
           </thead>
@@ -75,11 +77,11 @@ export function ProductosPage() {
                     <td className={`num ${(p.stock ?? 0) <= 0 ? "error" : ""}`}>{p.stock}</td>
                   </>
                 )}
-                <td>{p.fiscalizado ? "Sí" : "No"}</td>
+                <td>{p.fiscalizado ? t("comun.si") : t("comun.no")}</td>
                 {puede("productos.gestionar") && (
                   <td>
                     <button className="secundario" onClick={() => setEditando(p)}>
-                      Editar
+                      {t("comun.editar")}
                     </button>
                   </td>
                 )}
@@ -93,6 +95,7 @@ export function ProductosPage() {
 }
 
 function FormularioProducto({ producto, onCerrar }: { producto: Producto | null; onCerrar: () => void }) {
+  const { t } = useT();
   const [emp, setEmp] = useState<number | undefined>(producto?.emprendimiento.id);
   const [descripcion, setDescripcion] = useState(producto?.descripcion ?? "");
   const [precio, setPrecio] = useState(centavosAInput(producto?.precioCentavos ?? null));
@@ -107,7 +110,7 @@ function FormularioProducto({ producto, onCerrar }: { producto: Producto | null;
   const alEnviar = (e: FormEvent) => {
     e.preventDefault();
     const precioCentavos = pesosACentavos(precio);
-    if (precioCentavos === null) return setErrorLocal("Precio inválido");
+    if (precioCentavos === null) return setErrorLocal(t("productos.precioInvalido"));
     setErrorLocal(null);
     const datos = producto
       ? { descripcion, precioCentavos, fiscalizado, activo }
@@ -117,33 +120,33 @@ function FormularioProducto({ producto, onCerrar }: { producto: Producto | null;
 
   return (
     <form className="card form" onSubmit={alEnviar}>
-      <h2>{producto ? `Editar ${producto.codigo}` : "Nuevo producto"}</h2>
+      <h2>{producto ? t("productos.editar", { codigo: producto.codigo }) : t("productos.nuevo")}</h2>
       {!producto && <SelectorEmprendimiento valor={emp} onCambio={setEmp} requerido />}
-      {!producto && <p className="ayuda">El código se genera solo: comunidad + emprendedor + número de 6 dígitos (MAP007000123).</p>}
+      {!producto && <p className="ayuda">{t("productos.codigoAyuda")}</p>}
       <label>
-        Descripción
+        {t("comun.descripcion")}
         <input value={descripcion} onChange={(e) => setDescripcion(e.target.value)} required maxLength={150} />
       </label>
       <label>
-        Precio de venta ($)
+        {t("productos.precioVenta")}
         <input value={precio} onChange={(e) => setPrecio(e.target.value)} required inputMode="decimal" />
       </label>
       <label className="check">
-        <input type="checkbox" checked={fiscalizado} onChange={(e) => setFiscalizado(e.target.checked)} /> Fiscalizado
+        <input type="checkbox" checked={fiscalizado} onChange={(e) => setFiscalizado(e.target.checked)} /> {t("productos.fiscalizado")}
       </label>
       {producto && (
         <label className="check">
-          <input type="checkbox" checked={activo} onChange={(e) => setActivo(e.target.checked)} /> Activo
+          <input type="checkbox" checked={activo} onChange={(e) => setActivo(e.target.checked)} /> {t("comun.activo")}
         </label>
       )}
       {errorLocal && <p className="error">{errorLocal}</p>}
       <MensajeError error={guardar.error} />
       <div className="acciones">
         <button type="button" className="secundario" onClick={onCerrar}>
-          Cancelar
+          {t("comun.cancelar")}
         </button>
         <button type="submit" disabled={guardar.isPending}>
-          Guardar
+          {t("comun.guardar")}
         </button>
       </div>
     </form>

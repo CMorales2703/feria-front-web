@@ -1,4 +1,5 @@
-import { apiFetch, postJson } from "../../shared/api/client";
+import { apiFetch, postJson, putJson } from "../../shared/api/client";
+import type { Idioma } from "../../shared/i18n/textos";
 
 // Los permisos existen en la API (src/shared/permisos.ts). Acá solo se usan
 // para mostrar u ocultar menús y pantallas: la API los vuelve a verificar
@@ -29,7 +30,7 @@ export type Permiso =
   | "turnos.gestionar"
   | "reportes.ver";
 
-// Qué datos ve el rol: toda la feria, sus comunidades (Lonco) o lo propio (Emprendedor).
+// Qué datos ve el rol: toda la feria (Pewtun), sus comunidades (Lonco) o lo propio (Usuario).
 export type Alcance = "todo" | "comunidades" | "propio";
 
 export type Usuario = {
@@ -41,6 +42,8 @@ export type Usuario = {
   // Comunidades a cargo (Lonco) o la del propio emprendimiento.
   comunidades: { id: number; nomenclatura: string; nombre: string }[];
   debeCambiarPassword: boolean;
+  // Idioma guardado en el perfil; null si nunca eligió.
+  idioma: Idioma | null;
 };
 
 export type Sesion = { usuario: Usuario; permisos: Permiso[]; expiraEn: string };
@@ -51,5 +54,6 @@ export const authApi = {
   refresh: () => postJson<Sesion>("/auth/refresh"),
   logout: () => postJson<void>("/auth/logout"),
   logoutTodas: () => postJson<void>("/auth/logout-todas"),
+  guardarIdioma: (idioma: Idioma) => putJson<void>("/auth/idioma", { idioma }),
   cambiarPassword: (actual: string, nueva: string) => postJson<void>("/auth/password", { actual, nueva }),
 };

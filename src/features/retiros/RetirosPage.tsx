@@ -9,10 +9,12 @@ import { formatCentavos, pesosACentavos } from "../../shared/ui/format";
 import { fechaCorta, hoy, useGuardar } from "../../shared/ui/hooks";
 import { MotivoModal } from "../../shared/ui/MotivoModal";
 import { SelectorEmprendimiento } from "../../shared/ui/SelectorEmprendimiento";
+import { useT } from "../../shared/i18n";
 
 // Hoja "RETIROS por emprendedor".
 export function RetirosPage() {
   const { puede } = useAuth();
+  const { t } = useT();
   const [emp, setEmp] = useState<number>();
   const [anulando, setAnulando] = useState<Retiro | null>(null);
   const params = { emprendimientoId: emp };
@@ -28,23 +30,23 @@ export function RetirosPage() {
 
   return (
     <section>
-      <h1>Retiros</h1>
+      <h1>{t("retiros.titulo")}</h1>
       {puede("retiros.crear") && <FormularioRetiro />}
       <div className="card form-linea">
         <SelectorEmprendimiento valor={emp} onCambio={setEmp} />
-        <p className="resumen">Total: {formatCentavos(total)}</p>
+        <p className="resumen">{t("comun.totalValor", { total: formatCentavos(total) })}</p>
       </div>
       <MensajeError error={error} />
       <div className="card tabla-scroll">
         <table className="tabla">
           <thead>
             <tr>
-              <th>Fecha</th>
-              <th>Emprendimiento</th>
-              <th className="num">Monto</th>
-              <th>Recibió</th>
-              <th>Registró</th>
-              <th>Obs.</th>
+              <th>{t("comun.fecha")}</th>
+              <th>{t("comun.emprendimiento")}</th>
+              <th className="num">{t("retiros.monto")}</th>
+              <th>{t("retiros.recibio")}</th>
+              <th>{t("retiros.registro")}</th>
+              <th>{t("comun.obs")}</th>
               {puede("retiros.anular") && <th />}
             </tr>
           </thead>
@@ -58,12 +60,12 @@ export function RetirosPage() {
                 <td className="num">{formatCentavos(r.montoCentavos)}</td>
                 <td>{r.recibidoPor}</td>
                 <td>{r.registradoPor}</td>
-                <td>{r.anulado ? `ANULADO: ${r.motivoAnulacion}` : (r.observaciones ?? "")}</td>
+                <td>{r.anulado ? t("comun.anuladoMotivo", { motivo: r.motivoAnulacion ?? "" }) : (r.observaciones ?? "")}</td>
                 {puede("retiros.anular") && (
                   <td>
                     {!r.anulado && (
                       <button className="secundario" onClick={() => setAnulando(r)}>
-                        Anular
+                        {t("comun.anular")}
                       </button>
                     )}
                   </td>
@@ -75,9 +77,9 @@ export function RetirosPage() {
       </div>
       {anulando && (
         <MotivoModal
-          titulo="Anular retiro"
+          titulo={t("retiros.anularTitulo")}
           detalle={`${anulando.emprendimiento.nombre} · ${formatCentavos(anulando.montoCentavos)}`}
-          accion="Anular retiro"
+          accion={t("retiros.anularAccion")}
           pendiente={anular.isPending}
           error={anular.error}
           onVolver={() => setAnulando(null)}
@@ -89,6 +91,7 @@ export function RetirosPage() {
 }
 
 function FormularioRetiro() {
+  const { t } = useT();
   const [emp, setEmp] = useState<number>();
   const [monto, setMonto] = useState("");
   const [recibidoPor, setRecibidoPor] = useState("");
@@ -98,7 +101,7 @@ function FormularioRetiro() {
   const alEnviar = (e: FormEvent) => {
     e.preventDefault();
     const montoCentavos = pesosACentavos(monto);
-    if (!montoCentavos) return setErrorLocal("Monto inválido");
+    if (!montoCentavos) return setErrorLocal(t("retiros.montoInvalido"));
     setErrorLocal(null);
     guardar.mutate({ emprendimientoId: emp, montoCentavos, recibidoPor, fecha }, { onSuccess: () => (setMonto(""), setRecibidoPor("")) });
   };
@@ -106,19 +109,19 @@ function FormularioRetiro() {
     <form className="card form-linea" onSubmit={alEnviar}>
       <SelectorEmprendimiento valor={emp} onCambio={setEmp} requerido />
       <label>
-        Monto ($)
+        {t("retiros.montoPesos")}
         <input value={monto} onChange={(e) => setMonto(e.target.value)} required inputMode="decimal" />
       </label>
       <label>
-        Recibió
+        {t("retiros.recibio")}
         <input value={recibidoPor} onChange={(e) => setRecibidoPor(e.target.value)} required minLength={2} maxLength={100} />
       </label>
       <label>
-        Fecha
+        {t("comun.fecha")}
         <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
       </label>
       <button type="submit" disabled={guardar.isPending}>
-        Registrar retiro
+        {t("retiros.registrar")}
       </button>
       {errorLocal && <p className="error">{errorLocal}</p>}
       <MensajeError error={guardar.error} />

@@ -9,9 +9,11 @@ import { formatCentavos } from "../../shared/ui/format";
 import { fechaCorta, hoy, useGuardar } from "../../shared/ui/hooks";
 import { MotivoModal } from "../../shared/ui/MotivoModal";
 import { SelectorEmprendimiento } from "../../shared/ui/SelectorEmprendimiento";
+import { useT } from "../../shared/i18n";
 
 export function VentasPage() {
   const { puede } = useAuth();
+  const { t } = useT();
   const [desde, setDesde] = useState(hoy());
   const [hasta, setHasta] = useState(hoy());
   const [emp, setEmp] = useState<number>();
@@ -27,43 +29,43 @@ export function VentasPage() {
 
   return (
     <section>
-      <h1>Ventas</h1>
+      <h1>{t("ventas.titulo")}</h1>
       <div className="card form-linea">
         <label>
-          Desde
+          {t("comun.desde")}
           <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} />
         </label>
         <label>
-          Hasta
+          {t("comun.hasta")}
           <input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} />
         </label>
         <SelectorEmprendimiento valor={emp} onCambio={setEmp} />
         <label className="check">
-          <input type="checkbox" checked={anuladas} onChange={(e) => setAnuladas(e.target.checked)} /> Ver anuladas
+          <input type="checkbox" checked={anuladas} onChange={(e) => setAnuladas(e.target.checked)} /> {t("ventas.verAnuladas")}
         </label>
       </div>
       <MensajeError error={error} />
-      {isLoading && <p className="cargando">Cargando…</p>}
+      {isLoading && <p className="cargando">{t("comun.cargando")}</p>}
       {data && (
         <div className="card tabla-scroll">
           <p className="resumen">
-            {data.data.length} líneas · Total {formatCentavos(data.totalCentavos)}
+            {t("ventas.resumen", { n: data.data.length, total: formatCentavos(data.totalCentavos) })}
           </p>
           <table className="tabla">
             <thead>
               <tr>
                 <th>#</th>
-                <th>Fecha</th>
-                <th>Turno</th>
-                <th>Pago</th>
-                <th>Código</th>
-                <th>Descripción</th>
-                <th>Emprendimiento</th>
-                <th className="num">Cant.</th>
-                <th className="num">Unitario</th>
-                <th className="num">Total</th>
-                <th>Cliente</th>
-                <th>Obs.</th>
+                <th>{t("comun.fecha")}</th>
+                <th>{t("comun.turno")}</th>
+                <th>{t("comun.pago")}</th>
+                <th>{t("comun.codigo")}</th>
+                <th>{t("comun.descripcion")}</th>
+                <th>{t("comun.emprendimiento")}</th>
+                <th className="num">{t("comun.cant")}</th>
+                <th className="num">{t("comun.unitario")}</th>
+                <th className="num">{t("comun.total")}</th>
+                <th>{t("comun.cliente")}</th>
+                <th>{t("comun.obs")}</th>
                 {puede("ventas.anular") && <th />}
               </tr>
             </thead>
@@ -73,7 +75,7 @@ export function VentasPage() {
                   <td>{l.ventaId}</td>
                   <td>{fechaCorta(l.fecha)}</td>
                   <td>{l.turno}</td>
-                  <td>{l.medioPago === "E" ? "Efectivo" : "Transf."}</td>
+                  <td>{l.medioPago === "E" ? t("comun.efectivo") : t("comun.transfCorto")}</td>
                   <td>{l.codigo}</td>
                   <td>{l.descripcion}</td>
                   <td>{l.emprendimiento.nombre}</td>
@@ -81,12 +83,12 @@ export function VentasPage() {
                   <td className="num">{formatCentavos(l.precioUnitarioCentavos)}</td>
                   <td className="num">{formatCentavos(l.subtotalCentavos)}</td>
                   <td>{l.tipoCliente ?? ""}</td>
-                  <td>{l.anulada ? "ANULADA" : (l.observaciones ?? "")}</td>
+                  <td>{l.anulada ? t("comun.anulada") : (l.observaciones ?? "")}</td>
                   {puede("ventas.anular") && (
                     <td>
                       {!l.anulada && (i === 0 || data.data[i - 1]!.ventaId !== l.ventaId) && (
                         <button type="button" className="secundario" onClick={() => setAnulando(l.ventaId)}>
-                          Anular
+                          {t("comun.anular")}
                         </button>
                       )}
                     </td>
@@ -99,9 +101,9 @@ export function VentasPage() {
       )}
       {anulando !== null && (
         <MotivoModal
-          titulo={`Anular venta #${anulando}`}
-          detalle="Se anula la venta completa y el stock vuelve."
-          accion="Anular venta"
+          titulo={t("ventas.anularTitulo", { id: anulando })}
+          detalle={t("ventas.anularDetalle")}
+          accion={t("ventas.anularAccion")}
           pendiente={anular.isPending}
           error={anular.error}
           onVolver={() => setAnulando(null)}

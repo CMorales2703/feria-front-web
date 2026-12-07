@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { ApiError } from "../api/client";
+import { mensajeDeError, useT } from "../i18n";
 
 export const MOTIVO_MINIMO = 5;
 
@@ -28,6 +28,7 @@ type Props = {
 // por un toque de más); solo con "Volver", que no cancela nada.
 export function MotivoModal({ titulo, detalle, accion, pendiente, error, onConfirmar, onVolver }: Props) {
   const [texto, setTexto] = useState("");
+  const { t } = useT();
   const motivo = motivoValido(texto);
   const faltan = MOTIVO_MINIMO - texto.trim().length;
 
@@ -51,26 +52,26 @@ export function MotivoModal({ titulo, detalle, accion, pendiente, error, onConfi
         <h2 id="motivo-titulo">{titulo}</h2>
         {detalle && <p className="detalle-motivo">{detalle}</p>}
         <label>
-          ¿Por qué se cancela?
+          {t("motivo.pregunta")}
           <textarea
             autoFocus
             rows={3}
             maxLength={300}
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
-            placeholder="Por ejemplo: se cobró dos veces"
+            placeholder={t("motivo.ejemplo")}
           />
         </label>
         <p className="ayuda" aria-live="polite">
-          {motivo ? "Queda guardado junto al registro." : `Escribí el motivo (${faltan === 1 ? "falta 1 letra" : `faltan ${faltan} letras`}).`}
+          {motivo ? t("motivo.queda") : faltan === 1 ? t("motivo.falta1") : t("motivo.faltan", { n: faltan })}
         </p>
-        {error != null && <p className="error">{error instanceof ApiError ? error.message : "No se pudo cancelar"}</p>}
+        {error != null && <p className="error">{mensajeDeError(t, error, "motivo.noSePudo")}</p>}
         <div className="acciones">
           <button type="button" className="secundario" onClick={onVolver} disabled={pendiente}>
-            Volver
+            {t("comun.volver")}
           </button>
           <button type="submit" className="peligro" disabled={!motivo || pendiente}>
-            {pendiente ? "Guardando…" : accion}
+            {pendiente ? t("comun.guardando") : accion}
           </button>
         </div>
       </form>

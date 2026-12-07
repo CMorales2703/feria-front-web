@@ -8,10 +8,12 @@ import { MensajeError } from "../../shared/ui/Error";
 import { fechaCorta, hoy, useGuardar } from "../../shared/ui/hooks";
 import { MotivoModal } from "../../shared/ui/MotivoModal";
 import { SelectorEmprendimiento } from "../../shared/ui/SelectorEmprendimiento";
+import { useT } from "../../shared/i18n";
 
 // Hoja "Ingreso de STOCK".
 export function StockPage() {
   const { puede } = useAuth();
+  const { t } = useT();
   const [emp, setEmp] = useState<number>();
   const [anulando, setAnulando] = useState<Ingreso | null>(null);
   const params = { emprendimientoId: emp };
@@ -26,7 +28,7 @@ export function StockPage() {
 
   return (
     <section>
-      <h1>Ingresos de stock</h1>
+      <h1>{t("stock.titulo")}</h1>
       {puede("stock.ingresar") && <FormularioIngreso />}
       <div className="card form-linea">
         <SelectorEmprendimiento valor={emp} onCambio={setEmp} />
@@ -36,13 +38,13 @@ export function StockPage() {
         <table className="tabla">
           <thead>
             <tr>
-              <th>Fecha</th>
-              <th>Código</th>
-              <th>Descripción</th>
-              <th>Emprendimiento</th>
-              <th className="num">Cantidad</th>
-              <th>Cargó</th>
-              <th>Obs.</th>
+              <th>{t("comun.fecha")}</th>
+              <th>{t("comun.codigo")}</th>
+              <th>{t("comun.descripcion")}</th>
+              <th>{t("comun.emprendimiento")}</th>
+              <th className="num">{t("comun.cantidad")}</th>
+              <th>{t("stock.cargo")}</th>
+              <th>{t("comun.obs")}</th>
               {puede("stock.anular") && <th />}
             </tr>
           </thead>
@@ -55,12 +57,12 @@ export function StockPage() {
                 <td>{i.emprendimiento.nombre}</td>
                 <td className="num">{i.cantidad}</td>
                 <td>{i.cargadoPor}</td>
-                <td>{i.anulado ? `ANULADO: ${i.motivoAnulacion}` : (i.observaciones ?? "")}</td>
+                <td>{i.anulado ? t("comun.anuladoMotivo", { motivo: i.motivoAnulacion ?? "" }) : (i.observaciones ?? "")}</td>
                 {puede("stock.anular") && (
                   <td>
                     {!i.anulado && (
                       <button className="secundario" onClick={() => setAnulando(i)}>
-                        Anular
+                        {t("comun.anular")}
                       </button>
                     )}
                   </td>
@@ -72,9 +74,9 @@ export function StockPage() {
       </div>
       {anulando && (
         <MotivoModal
-          titulo="Anular ingreso de stock"
-          detalle={`${anulando.producto.codigo} · ${anulando.cantidad} unidades`}
-          accion="Anular ingreso"
+          titulo={t("stock.anularTitulo")}
+          detalle={t("stock.unidades", { codigo: anulando.producto.codigo, n: anulando.cantidad })}
+          accion={t("stock.anularAccion")}
           pendiente={anular.isPending}
           error={anular.error}
           onVolver={() => setAnulando(null)}
@@ -86,6 +88,7 @@ export function StockPage() {
 }
 
 function FormularioIngreso() {
+  const { t } = useT();
   const [codigo, setCodigo] = useState("");
   const [cantidad, setCantidad] = useState(1);
   const [fecha, setFecha] = useState(hoy());
@@ -101,23 +104,23 @@ function FormularioIngreso() {
   return (
     <form className="card form-linea" onSubmit={alEnviar}>
       <label>
-        Código
+        {t("comun.codigo")}
         <input value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="MAP007000123" required maxLength={12} />
       </label>
       <label>
-        Cantidad
+        {t("comun.cantidad")}
         <input type="number" min={1} value={cantidad} onChange={(e) => setCantidad(Math.max(1, Number(e.target.value)))} />
       </label>
       <label>
-        Fecha
+        {t("comun.fecha")}
         <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
       </label>
       <label>
-        Observaciones
+        {t("comun.observaciones")}
         <input value={observaciones} onChange={(e) => setObservaciones(e.target.value)} maxLength={300} />
       </label>
       <button type="submit" disabled={guardar.isPending}>
-        Cargar ingreso
+        {t("stock.cargar")}
       </button>
       <MensajeError error={guardar.error} />
     </form>
