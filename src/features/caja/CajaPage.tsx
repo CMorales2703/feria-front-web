@@ -284,7 +284,7 @@ function BuscadorProducto({
           ref={inputRef}
           type="search"
           className="buscador-caja"
-          placeholder="Código (ABC00001) o descripción"
+          placeholder="Código (MAP007000123) o descripción"
           value={texto}
           autoFocus
           autoComplete="off"
