@@ -1,32 +1,60 @@
 import { useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
 import { patchJson, postJson } from "../../shared/api/client";
-import { useEmprendimientos } from "../../shared/api/consultas";
+import { useComunidades, useEmprendimientos } from "../../shared/api/consultas";
 import type { Emprendimiento } from "../../shared/api/tipos";
 import { MensajeError } from "../../shared/ui/Error";
 import { useGuardar } from "../../shared/ui/hooks";
 
-// Hoja "Códigos Emprendedorxs". Alias, CVU y mail solo los manda la API a
-// quien tiene el permiso emprendimientos.datos_pago.
+// Hoja "Códigos Emprendedorxs". Cada emprendedor es de una comunidad; su código
+// (MAP007) se genera solo. Alias, CVU y mail solo los manda la API a quien
+// tiene el permiso emprendimientos.datos_pago.
 export function EmprendimientosPage() {
-  const { puede } = useAuth();
-  const { data = [], error } = useEmprendimientos();
+  const { puede, usuario } = useAuth();
+  const { data: todos = [], error } = useEmprendimientos();
+  const verComunidades = puede("comunidades.ver");
+  const { data: coms = [] } = useComunidades(verComunidades);
+  const [params, setParams] = useSearchParams();
+  const comunidad = Number(params.get("comunidad")) || undefined;
+  const data = comunidad ? todos.filter((e) => e.comunidad.id === comunidad) : todos;
   const [editando, setEditando] = useState<Emprendimiento | "nuevo" | null>(null);
   const verPago = puede("emprendimientos.datos_pago");
 
   return (
     <section>
       <div className="encabezado">
-        <h1>Emprendimientos</h1>
-        {puede("emprendimientos.gestionar") && <button onClick={() => setEditando("nuevo")}>Nuevo emprendimiento</button>}
+        <h1>Emprendedores</h1>
+        {puede("emprendimientos.gestionar") && <button onClick={() => setEditando("nuevo")}>Nuevo emprendedor</button>}
       </div>
-      {editando && <Formulario e={editando === "nuevo" ? null : editando} verPago={verPago} onCerrar={() => setEditando(null)} />}
+      {verComunidades && usuario?.rol.alcance !== "propio" && coms.length > 1 && (
+        <div className="card form-linea">
+          <label>
+            Comunidad
+            <select
+              value={comunidad ?? ""}
+              onChange={(ev) => setParams(ev.target.value ? { comunidad: ev.target.value } : {})}
+            >
+              <option value="">Todas</option>
+              {coms.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nomenclatura} · {c.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
+      {editando && (
+        <Formulario e={editando === "nuevo" ? null : editando} comunidadInicial={comunidad} verPago={verPago} onCerrar={() => setEditando(null)} />
+      )}
       <MensajeError error={error} />
       <div className="card tabla-scroll">
         <table className="tabla">
           <thead>
             <tr>
               <th>Código</th>
+              <th>Comunidad</th>
               <th>Emprendimiento</th>
               <th>Responsable</th>
               <th>Rubro</th>
@@ -44,6 +72,7 @@ export function EmprendimientosPage() {
             {data.map((e) => (
               <tr key={e.id} className={e.activo ? "" : "anulada"}>
                 <td>{e.codigo}</td>
+                <td>{e.comunidad.nombre}</td>
                 <td>{e.nombre}</td>
                 <td>{e.responsable}</td>
                 <td>{e.rubro}</td>
@@ -70,9 +99,22 @@ export function EmprendimientosPage() {
   );
 }
 
-function Formulario({ e, verPago, onCerrar }: { e: Emprendimiento | null; verPago: boolean; onCerrar: () => void }) {
+function Formulario({
+  e,
+  comunidadInicial,
+  verPago,
+  onCerrar,
+}: {
+  e: Emprendimiento | null;
+  comunidadInicial?: number;
+  verPago: boolean;
+  onCerrar: () => void;
+}) {
+  // Un Lonco ve solo sus comunidades: la API no le deja crear en otra.
+  const { data: coms = [] } = useComunidades(!e);
+  const activas = coms.filter((c) => c.activo);
   const [f, setF] = useState({
-    codigo: e?.codigo ?? "",
+    comunidadId: comunidadInicial ?? 0,
     nombre: e?.nombre ?? "",
     responsable: e?.responsable ?? "",
     rubro: e?.rubro ?? "",
@@ -95,17 +137,30 @@ function Formulario({ e, verPago, onCerrar }: { e: Emprendimiento | null; verPag
     const datos: Record<string, unknown> = { nombre: f.nombre, responsable: nulo(f.responsable), rubro: nulo(f.rubro) };
     if (verPago) Object.assign(datos, { alias: nulo(f.alias), cvu: nulo(f.cvu), mail: nulo(f.mail) });
     if (e) datos.activo = f.activo;
-    else datos.codigo = f.codigo.toUpperCase();
+    else datos.comunidadId = f.comunidadId || activas[0]?.id;
     guardar.mutate(datos, { onSuccess: onCerrar });
   };
   return (
     <form className="card form" onSubmit={alEnviar}>
-      <h2>{e ? `Editar ${e.codigo}` : "Nuevo emprendimiento"}</h2>
+      <h2>{e ? `Editar ${e.codigo}` : "Nuevo emprendedor"}</h2>
       {!e && (
-        <label>
-          Código (3 letras, prefijo de sus productos)
-          <input {...campo("codigo")} required pattern="[A-Za-z]{3}" maxLength={3} />
-        </label>
+        <>
+          <label>
+            Comunidad
+            <select
+              value={f.comunidadId || activas[0]?.id || ""}
+              onChange={(ev) => setF({ ...f, comunidadId: Number(ev.target.value) })}
+              required
+            >
+              {activas.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nomenclatura} · {c.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="ayuda">El código se genera solo: nomenclatura de la comunidad + número (por ejemplo MAP007).</p>
+        </>
       )}
       <label>
         Nombre

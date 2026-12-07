@@ -20,7 +20,8 @@ function armarMenu(puede: (p: Permiso) => boolean): { sueltos: Item[]; grupos: G
       items: [
         ...si("productos.ver", { to: "/productos", texto: "Productos" }),
         ...si("stock.ver", { to: "/stock", texto: "Ingresos de stock" }),
-        ...si("emprendimientos.ver", { to: "/emprendimientos", texto: "Emprendimientos" }),
+        ...si("comunidades.ver", { to: "/comunidades", texto: "Comunidades" }),
+        ...si("emprendimientos.ver", { to: "/emprendimientos", texto: "Emprendedores" }),
       ],
     },
     {

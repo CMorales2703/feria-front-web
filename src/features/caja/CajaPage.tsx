@@ -246,7 +246,8 @@ export function CajaPage() {
   );
 }
 
-const CODIGO = /^[A-Z]{3}\d{5}$/;
+// Comunidad (3 letras) + emprendedor (3 dígitos) + producto (6 dígitos): MAP007000123.
+const CODIGO = /^[A-Z]{3}\d{9}$/;
 
 // Un solo campo para buscar por código (ABC00001) o por descripción.
 // Muestra hasta 8 sugerencias: flechas para moverse, Enter agrega, Escape limpia.
@@ -262,7 +263,7 @@ function BuscadorProducto({
   const [texto, setTexto] = useState("");
   const [marcado, setMarcado] = useState(0);
   const q = useDeferredValue(texto.trim());
-  const { data = [], isFetching } = useProductos({ q: q.length >= 2 ? q : undefined });
+  const { data = [], isFetching } = useProductos({ q: q.length >= 2 ? q : undefined, paraCaja: true });
   const lista = q.length >= 2 ? data.slice(0, 8) : [];
   const indice = Math.min(marcado, Math.max(lista.length - 1, 0));
   const abierta = q.length >= 2 && !isFetching;

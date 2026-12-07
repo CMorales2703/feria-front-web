@@ -8,6 +8,8 @@ export type Permiso =
   | "roles.gestionar"
   | "auditoria.ver"
   | "configuracion.gestionar"
+  | "comunidades.ver"
+  | "comunidades.gestionar"
   | "emprendimientos.ver"
   | "emprendimientos.gestionar"
   | "emprendimientos.datos_pago"
@@ -24,12 +26,17 @@ export type Permiso =
   | "retiros.anular"
   | "saldos.ver";
 
+// Qué datos ve el rol: toda la feria, sus comunidades (Lonco) o lo propio (Emprendedor).
+export type Alcance = "todo" | "comunidades" | "propio";
+
 export type Usuario = {
   id: number;
   usuario: string;
   nombre: string;
-  rol: { clave: string; nombre: string };
+  rol: { clave: string; nombre: string; alcance: Alcance };
   emprendimiento: { id: number; codigo: string; nombre: string } | null;
+  // Comunidades a cargo (Lonco) o la del propio emprendimiento.
+  comunidades: { id: number; nomenclatura: string; nombre: string }[];
   debeCambiarPassword: boolean;
 };
 

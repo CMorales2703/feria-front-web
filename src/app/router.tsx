@@ -5,6 +5,7 @@ import { CambiarPasswordPage } from "../features/auth/pages/CambiarPasswordPage"
 import { LoginPage } from "../features/auth/pages/LoginPage";
 import { CajaPage } from "../features/caja/CajaPage";
 import { ConfiguracionPage } from "../features/configuracion/ConfiguracionPage";
+import { ComunidadesPage } from "../features/comunidades/ComunidadesPage";
 import { EmprendimientosPage } from "../features/emprendimientos/EmprendimientosPage";
 import { InicioPage } from "../features/inicio/InicioPage";
 import { ProductosPage } from "../features/productos/ProductosPage";
@@ -39,6 +40,7 @@ export const router = createBrowserRouter([
           conPermiso("ventas.ver", "/ventas", <VentasPage />),
           conPermiso("productos.ver", "/productos", <ProductosPage />),
           conPermiso("stock.ver", "/stock", <StockPage />),
+          conPermiso("comunidades.ver", "/comunidades", <ComunidadesPage />),
           conPermiso("emprendimientos.ver", "/emprendimientos", <EmprendimientosPage />),
           conPermiso("retiros.ver", "/retiros", <RetirosPage />),
           conPermiso("saldos.ver", "/saldos", <SaldosPage />),

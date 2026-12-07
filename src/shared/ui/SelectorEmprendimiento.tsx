@@ -1,8 +1,8 @@
 import { useAuth } from "../../features/auth/AuthProvider";
 import { useEmprendimientos } from "../api/consultas";
 
-// Filtro por emprendimiento. Si el usuario está atado a uno, no se muestra:
-// la API ya le filtra todo a lo suyo.
+// Filtro por emprendedor. A un emprendedor no se le muestra: la API ya le
+// filtra todo a lo suyo. Un Lonco ve solo los de sus comunidades.
 export function SelectorEmprendimiento({
   valor,
   onCambio,
@@ -15,11 +15,12 @@ export function SelectorEmprendimiento({
   requerido?: boolean;
 }) {
   const { usuario } = useAuth();
-  const { data = [] } = useEmprendimientos(!usuario?.emprendimiento);
-  if (usuario?.emprendimiento) return null;
+  const propio = usuario?.rol.alcance === "propio";
+  const { data = [] } = useEmprendimientos(!propio);
+  if (propio) return null;
   return (
     <label>
-      Emprendimiento
+      Emprendedor
       <select value={valor ?? ""} required={requerido} onChange={(e) => onCambio(e.target.value ? Number(e.target.value) : undefined)}>
         <option value="">{requerido ? "Elegí uno" : todos}</option>
         {data
