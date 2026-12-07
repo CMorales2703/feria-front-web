@@ -82,12 +82,28 @@ export type Retiro = {
   motivoAnulacion: string | null;
 };
 
+export type ConfigComision = {
+  comisionCajeroPorcentaje: number;
+  comisionGeneralPorcentaje: number;
+  periodoComision: "semana" | "mes";
+};
+
+export type PeriodoComision = {
+  desde: string;
+  hasta: string;
+  ventasCentavos: number;
+  fueCajero: boolean;
+  porcentaje: number;
+  comisionCentavos: number;
+};
+
 export type Saldo = {
   emprendimiento: Ref & { rubro: string | null };
   ventasTotalCentavos: number;
   ventasEfectivoCentavos: number;
   ventasTransferenciaCentavos: number;
-  retencionCentavos: number;
+  comisionCentavos: number;
+  periodos: PeriodoComision[];
   retirosCentavos: number;
   saldoCentavos: number;
   unidadesIngresadas: number;

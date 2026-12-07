@@ -17,6 +17,7 @@ import { TurnosPage } from "../features/turnos/TurnosPage";
 import { VentasPage } from "../features/ventas/VentasPage";
 import type { Permiso } from "../features/auth/api";
 import { Layout } from "./Layout";
+import { MisVentasPage } from "../features/mis-ventas/MisVentasPage";
 import { NotFoundPage } from "./NotFoundPage";
 
 // /login es pública. Todo lo demás pide sesión (RequireAuth) y cada pantalla
@@ -39,6 +40,7 @@ export const router = createBrowserRouter([
           { path: "/cambiar-password", element: <CambiarPasswordPage /> },
           conPermiso("ventas.crear", "/caja", <CajaPage />),
           conPermiso("ventas.ver", "/ventas", <VentasPage />),
+          conPermiso("saldos.ver", "/mis-ventas", <MisVentasPage />),
           conPermiso(["turnos.anotarse", "turnos.gestionar"], "/turnos", <TurnosPage />),
           conPermiso("productos.ver", "/productos", <ProductosPage />),
           conPermiso("stock.ver", "/stock", <StockPage />),

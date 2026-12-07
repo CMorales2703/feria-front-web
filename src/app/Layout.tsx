@@ -13,7 +13,7 @@ type Grupo = { titulo: string; items: Item[] };
 
 // El menú se arma con los permisos del usuario: cada item aparece solo si
 // puede usarlo. Es solo comodidad: la API rechaza igual lo que no tenga permitido.
-function armarMenu(puede: (p: Permiso) => boolean): { sueltos: Item[]; grupos: Grupo[] } {
+function armarMenu(puede: (p: Permiso) => boolean, conEmprendimiento: boolean): { sueltos: Item[]; grupos: Grupo[] } {
   const si = (p: Permiso, item: Item) => (puede(p) ? [item] : []);
   const grupos: Grupo[] = [
     {
@@ -47,6 +47,7 @@ function armarMenu(puede: (p: Permiso) => boolean): { sueltos: Item[]; grupos: G
       { to: "/", texto: "Inicio" },
       ...si("ventas.crear", { to: "/caja", texto: "Caja" }),
       ...si("ventas.ver", { to: "/ventas", texto: "Ventas" }),
+      ...(conEmprendimiento && puede("saldos.ver") ? [{ to: "/mis-ventas", texto: "Mis ventas" }] : []),
       ...(puede("turnos.anotarse") || puede("turnos.gestionar") ? [{ to: "/turnos", texto: "Turnero" }] : []),
     ],
     grupos: grupos.filter((g) => g.items.length),
@@ -121,7 +122,7 @@ export function Layout() {
   const { tema, alternar } = useTema();
   const [menuAbierto, setMenuAbierto] = useState(false);
   const { pathname } = useLocation();
-  const { sueltos, grupos } = armarMenu(puede);
+  const { sueltos, grupos } = armarMenu(puede, !!usuario?.emprendimiento);
 
   // Al cambiar de pantalla, el menú del celular se cierra solo.
   useEffect(() => setMenuAbierto(false), [pathname]);
