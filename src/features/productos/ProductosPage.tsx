@@ -8,7 +8,7 @@ import { centavosAInput, formatCentavos, pesosACentavos } from "../../shared/ui/
 import { useGuardar } from "../../shared/ui/hooks";
 import { SelectorEmprendimiento } from "../../shared/ui/SelectorEmprendimiento";
 
-// Hoja "Stock FINAL": catálogo con código ABC00001, precio y stock calculado.
+// Hoja "Stock FINAL": catálogo con código MAP007000123, precio y stock calculado.
 export function ProductosPage() {
   const { puede } = useAuth();
   const [q, setQ] = useState("");

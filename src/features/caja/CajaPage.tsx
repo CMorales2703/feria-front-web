@@ -120,7 +120,7 @@ export function CajaPage() {
         <p className="error lugar-error" role="alert">
           {errorCodigo}
         </p>
-        {lineas.length === 0 && <p className="detalle">Escaneá o escribí el código (ABC00001), o buscá por descripción y tocá Enter para agregarlo.</p>}
+        {lineas.length === 0 && <p className="detalle">Escaneá o escribí el código (MAP007000123), o buscá por descripción y tocá Enter para agregarlo.</p>}
         {lineas.length > 0 && (
           <table className="tabla lineas">
             <thead>
@@ -249,7 +249,7 @@ export function CajaPage() {
 // Comunidad (3 letras) + emprendedor (3 dígitos) + producto (6 dígitos): MAP007000123.
 const CODIGO = /^[A-Z]{3}\d{9}$/;
 
-// Un solo campo para buscar por código (ABC00001) o por descripción.
+// Un solo campo para buscar por código (MAP007000123) o por descripción.
 // Muestra hasta 8 sugerencias: flechas para moverse, Enter agrega, Escape limpia.
 function BuscadorProducto({
   onElegir,
