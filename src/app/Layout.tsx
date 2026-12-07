@@ -35,6 +35,7 @@ function armarMenu(puede: (p: Permiso) => boolean, conEmprendimiento: boolean): 
     {
       titulo: "Admin",
       items: [
+        ...si("reportes.ver", { to: "/reportes", texto: "Reportes" }),
         ...si("usuarios.gestionar", { to: "/usuarios", texto: "Usuarios" }),
         ...si("roles.gestionar", { to: "/roles", texto: "Roles y permisos" }),
         ...si("configuracion.gestionar", { to: "/configuracion", texto: "Configuración" }),

@@ -9,6 +9,7 @@ import { ComunidadesPage } from "../features/comunidades/ComunidadesPage";
 import { EmprendimientosPage } from "../features/emprendimientos/EmprendimientosPage";
 import { InicioPage } from "../features/inicio/InicioPage";
 import { ProductosPage } from "../features/productos/ProductosPage";
+import { ReportesPage } from "../features/reportes/ReportesPage";
 import { RetirosPage } from "../features/retiros/RetirosPage";
 import { SaldosPage } from "../features/saldos/SaldosPage";
 import { StockPage } from "../features/stock/StockPage";
@@ -52,6 +53,7 @@ export const router = createBrowserRouter([
           conPermiso("roles.gestionar", "/roles", <RolesPage />),
           conPermiso("configuracion.gestionar", "/configuracion", <ConfiguracionPage />),
           conPermiso("auditoria.ver", "/auditoria", <AuditoriaPage />),
+          conPermiso("reportes.ver", "/reportes", <ReportesPage />),
           { path: "*", element: <NotFoundPage /> },
         ],
       },

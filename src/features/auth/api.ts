@@ -26,7 +26,8 @@ export type Permiso =
   | "retiros.anular"
   | "saldos.ver"
   | "turnos.anotarse"
-  | "turnos.gestionar";
+  | "turnos.gestionar"
+  | "reportes.ver";
 
 // Qué datos ve el rol: toda la feria, sus comunidades (Lonco) o lo propio (Emprendedor).
 export type Alcance = "todo" | "comunidades" | "propio";
