@@ -485,6 +485,9 @@ export const es = {
   "diaCorto.0": "Dom",
   "comun.mananaCorto": "M",
   "comun.tardeCorto": "T",
+  "turnero.vistaSemana": "Semana",
+  "turnero.vistaMes": "Mes",
+  "turnero.vista": "Vista",
 };
 
 export type Clave = keyof typeof es;
@@ -968,6 +971,9 @@ export const arn: Partial<Record<Clave, string>> = {
   "diaCorto.0": "Sun",
   "comun.mananaCorto": "AM",
   "comun.tardeCorto": "PM",
+  "turnero.vistaSemana": "Week",
+  "turnero.vistaMes": "Month",
+  "turnero.vista": "View",
 };
 
 // El orden es el del selector: mapudungun primero.
