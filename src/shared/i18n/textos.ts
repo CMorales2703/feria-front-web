@@ -493,6 +493,18 @@ export const es = {
   "stock.elegirProducto": "Buscá y elegí un producto",
   "stock.stockActual": "Stock actual: {n}",
   "stock.noEncontrado": "No hay un producto con el código {codigo}",
+  "inicio.stockBajo": "Productos por quedarse sin stock",
+  "inicio.stockBajoNada": "Ningún producto está por quedarse sin stock.",
+  "inicio.stockBajoNadaPropio": "Ninguno de tus productos está por quedarse sin stock.",
+  "inicio.emprendimiento": "Emprendimiento",
+  "inicio.avisoCorto": "Aviso",
+  "inicio.agotado": "Agotado",
+  "inicio.avisarDesde": "Avisarme con",
+  "inicio.unidades": "unidades o menos",
+  "auditoria.accion.stock.aviso": "Aviso de stock bajo cambiado",
+  "apiError.sin_emprendimiento": "El usuario no tiene un emprendimiento",
+
+  "inicio.columnaStock": "Stock",
 };
 
 export type Clave = keyof typeof es;
@@ -984,6 +996,18 @@ export const arn: Partial<Record<Clave, string>> = {
   "stock.elegirProducto": "Search and pick a product",
   "stock.stockActual": "Current stock: {n}",
   "stock.noEncontrado": "No product with code {codigo}",
+  "inicio.stockBajo": "Products running low",
+  "inicio.stockBajoNada": "No products are running low.",
+  "inicio.stockBajoNadaPropio": "None of your products are running low.",
+  "inicio.emprendimiento": "Business",
+  "inicio.avisoCorto": "Alert at",
+  "inicio.agotado": "Out of stock",
+  "inicio.avisarDesde": "Alert me at",
+  "inicio.unidades": "units or fewer",
+  "auditoria.accion.stock.aviso": "Low-stock alert changed",
+  "apiError.sin_emprendimiento": "The user has no business",
+
+  "inicio.columnaStock": "Stock",
 };
 
 // El orden es el del selector: mapudungun primero.

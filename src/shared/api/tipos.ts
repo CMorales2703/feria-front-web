@@ -25,6 +25,19 @@ export type Emprendimiento = {
   cvu?: string | null;
   mail?: string | null;
   activo: boolean;
+  // Sus productos con esta cantidad o menos aparecen como stock bajo.
+  stockAviso: number;
+};
+
+export type AlertasStock = {
+  data: {
+    producto: { id: number; codigo: string; descripcion: string };
+    emprendimiento: { id: number; codigo: string; nombre: string };
+    stock: number;
+    aviso: number;
+  }[];
+  // Aviso del emprendimiento del usuario (null si no es emprendedor).
+  avisoPropio: number | null;
 };
 
 export type Producto = {
