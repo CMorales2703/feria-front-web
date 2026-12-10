@@ -827,3 +827,6 @@ button.chico { padding: 4px 10px; font-size: 13px; height: auto; min-height: 0; 
 .aviso-propio { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
 .aviso-propio input { width: 5.5em; }
 .etiqueta-agotado { background: var(--error-fondo); color: var(--error); border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 600; }
+.etiqueta-pendiente { background: var(--aviso-fondo); color: var(--alerta); border: 1px solid var(--aviso-borde); border-radius: 999px; padding: 1px 9px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.celda-acciones { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.stock-bajo + .stock-bajo { margin-top: 16px; }

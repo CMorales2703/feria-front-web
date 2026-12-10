@@ -45,7 +45,14 @@ export type Producto = {
   codigo: string;
   descripcion: string;
   precioCentavos: number;
+  artesanal: boolean;
+  llevaVencimiento: boolean;
+  // "AAAA-MM-DD" (la fecha más próxima), si lleva vencimiento.
+  vencimiento: string | null;
+  // Lo marca un Lonco o el Pewtun después de controlar el producto.
   fiscalizado: boolean;
+  fiscalizadoEn: string | null;
+  fiscalizadoPor: string | null;
   activo: boolean;
   emprendimiento: Ref;
   comunidad: RefComunidad;
@@ -171,4 +178,16 @@ export type EventoAuditoria = {
   antes: Record<string, unknown> | null;
   despues: Record<string, unknown> | null;
   ip: string | null;
+};
+
+export type VencimientosStock = {
+  data: {
+    producto: { id: number; codigo: string; descripcion: string };
+    emprendimiento: { id: number; codigo: string; nombre: string };
+    vencimiento: string;
+    // Días que faltan (negativo = ya vencido).
+    dias: number;
+    stock: number;
+  }[];
+  dias: number;
 };

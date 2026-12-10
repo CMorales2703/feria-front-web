@@ -5,7 +5,8 @@ import { useProductos } from "../../shared/api/consultas";
 import type { Producto } from "../../shared/api/tipos";
 import { MensajeError } from "../../shared/ui/Error";
 import { centavosAInput, formatCentavos, pesosACentavos } from "../../shared/ui/format";
-import { useGuardar } from "../../shared/ui/hooks";
+import { fechaCorta, useGuardar } from "../../shared/ui/hooks";
+import { FiscalizarModal } from "./FiscalizarModal";
 import { SelectorEmprendimiento } from "../../shared/ui/SelectorEmprendimiento";
 import { useT } from "../../shared/i18n";
 
@@ -17,6 +18,8 @@ export function ProductosPage() {
   const [emp, setEmp] = useState<number>();
   const [inactivos, setInactivos] = useState(false);
   const [editando, setEditando] = useState<Producto | "nuevo" | null>(null);
+  const [fiscalizando, setFiscalizando] = useState<Producto | null>(null);
+  const fiscaliza = puede("productos.fiscalizar");
   const { data = [], error, isLoading } = useProductos({ q, emprendimientoId: emp, incluirInactivos: inactivos });
   const conStock = data.some((p) => p.stock !== undefined);
 
@@ -36,6 +39,7 @@ export function ProductosPage() {
           <input type="checkbox" checked={inactivos} onChange={(e) => setInactivos(e.target.checked)} /> {t("productos.verBaja")}
         </label>
       </div>
+      {fiscalizando && <FiscalizarModal producto={fiscalizando} onCerrar={() => setFiscalizando(null)} />}
       {editando && <FormularioProducto producto={editando === "nuevo" ? null : editando} onCerrar={() => setEditando(null)} />}
       <MensajeError error={error} />
       {isLoading && <p className="cargando">{t("comun.cargando")}</p>}
@@ -54,8 +58,10 @@ export function ProductosPage() {
                   <th className="num">{t("productos.stock")}</th>
                 </>
               )}
+              <th>{t("productos.artesanal")}</th>
+              <th>{t("productos.vencimiento")}</th>
               <th>{t("productos.fiscalizado")}</th>
-              {puede("productos.gestionar") && <th />}
+              {(puede("productos.gestionar") || fiscaliza) && <th />}
             </tr>
           </thead>
           <tbody>
@@ -77,12 +83,29 @@ export function ProductosPage() {
                     <td className={`num ${(p.stock ?? 0) <= 0 ? "error" : ""}`}>{p.stock}</td>
                   </>
                 )}
-                <td>{p.fiscalizado ? t("comun.si") : t("comun.no")}</td>
-                {puede("productos.gestionar") && (
-                  <td>
-                    <button className="secundario" onClick={() => setEditando(p)}>
-                      {t("comun.editar")}
-                    </button>
+                <td>{p.artesanal ? t("comun.si") : t("comun.no")}</td>
+                <td>{p.llevaVencimiento && p.vencimiento ? fechaCorta(p.vencimiento) : t("productos.noVence")}</td>
+                <td>
+                  {p.fiscalizado ? (
+                    <span title={p.fiscalizadoPor ? t("productos.fiscalizadoPor", { nombre: p.fiscalizadoPor }) : undefined}>
+                      {t("comun.si")}
+                    </span>
+                  ) : (
+                    <span className="etiqueta-pendiente">{t("productos.sinFiscalizar")}</span>
+                  )}
+                </td>
+                {(puede("productos.gestionar") || fiscaliza) && (
+                  <td className="celda-acciones">
+                    {puede("productos.gestionar") && (
+                      <button className="secundario" onClick={() => setEditando(p)}>
+                        {t("comun.editar")}
+                      </button>
+                    )}
+                    {fiscaliza && p.activo && (
+                      <button className="secundario" onClick={() => setFiscalizando(p)}>
+                        {p.fiscalizado ? t("productos.quitarFiscalizacion") : t("productos.fiscalizar")}
+                      </button>
+                    )}
                   </td>
                 )}
               </tr>
@@ -99,7 +122,9 @@ function FormularioProducto({ producto, onCerrar }: { producto: Producto | null;
   const [emp, setEmp] = useState<number | undefined>(producto?.emprendimiento.id);
   const [descripcion, setDescripcion] = useState(producto?.descripcion ?? "");
   const [precio, setPrecio] = useState(centavosAInput(producto?.precioCentavos ?? null));
-  const [fiscalizado, setFiscalizado] = useState(producto?.fiscalizado ?? false);
+  const [artesanal, setArtesanal] = useState(producto?.artesanal ?? false);
+  const [llevaVencimiento, setLlevaVencimiento] = useState(producto?.llevaVencimiento ?? false);
+  const [vencimiento, setVencimiento] = useState(producto?.vencimiento ?? "");
   const [activo, setActivo] = useState(producto?.activo ?? true);
   const [errorLocal, setErrorLocal] = useState<string | null>(null);
   const guardar = useGuardar(
@@ -111,10 +136,10 @@ function FormularioProducto({ producto, onCerrar }: { producto: Producto | null;
     e.preventDefault();
     const precioCentavos = pesosACentavos(precio);
     if (precioCentavos === null) return setErrorLocal(t("productos.precioInvalido"));
+    if (llevaVencimiento && !vencimiento) return setErrorLocal(t("productos.faltaVencimiento"));
     setErrorLocal(null);
-    const datos = producto
-      ? { descripcion, precioCentavos, fiscalizado, activo }
-      : { emprendimientoId: emp, descripcion, precioCentavos, fiscalizado };
+    const comunes = { descripcion, precioCentavos, artesanal, llevaVencimiento, vencimiento: llevaVencimiento ? vencimiento : null };
+    const datos = producto ? { ...comunes, activo } : { emprendimientoId: emp, ...comunes };
     guardar.mutate(datos, { onSuccess: onCerrar });
   };
 
@@ -132,8 +157,21 @@ function FormularioProducto({ producto, onCerrar }: { producto: Producto | null;
         <input value={precio} onChange={(e) => setPrecio(e.target.value)} required inputMode="decimal" />
       </label>
       <label className="check">
-        <input type="checkbox" checked={fiscalizado} onChange={(e) => setFiscalizado(e.target.checked)} /> {t("productos.fiscalizado")}
+        <input type="checkbox" checked={artesanal} onChange={(e) => setArtesanal(e.target.checked)} /> {t("productos.artesanal")}
       </label>
+      <label className="check">
+        <input type="checkbox" checked={llevaVencimiento} onChange={(e) => setLlevaVencimiento(e.target.checked)} />{" "}
+        {t("productos.llevaVencimiento")}
+      </label>
+      {llevaVencimiento && (
+        <label>
+          {t("productos.fechaVencimiento")}
+          <input type="date" value={vencimiento} onChange={(e) => setVencimiento(e.target.value)} required />
+        </label>
+      )}
+      {producto?.fiscalizado && llevaVencimiento && vencimiento !== (producto.vencimiento ?? "") && (
+        <p className="ayuda">{t("productos.refiscalizar")}</p>
+      )}
       {producto && (
         <label className="check">
           <input type="checkbox" checked={activo} onChange={(e) => setActivo(e.target.checked)} /> {t("comun.activo")}
