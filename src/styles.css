@@ -754,3 +754,41 @@ button.chico { padding: 4px 10px; font-size: 13px; height: auto; min-height: 0; 
 .item-menu.idioma select { width: auto; }
 .idioma-login { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; color: var(--texto-suave); margin-top: 8px; }
 .idioma-login select { width: auto; }
+
+/* ---- Turnero como calendario mensual ---- */
+.cal-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.cal-barra h2 { margin: 0 auto; font-size: 1.15rem; text-align: center; min-width: 10ch; }
+.calendario { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; padding: 0; overflow: hidden; background: var(--borde); }
+.cal-cabecera { background: var(--superficie); padding: 8px 6px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--texto-suave, inherit); text-align: center; }
+.cal-dia { all: unset; box-sizing: border-box; background: var(--superficie); min-height: 96px; padding: 6px; display: flex; flex-direction: column; gap: 4px; cursor: pointer; font-size: 12px; text-align: left; }
+.cal-dia:hover { background: var(--resaltado); }
+.cal-dia:focus-visible { outline: 2px solid var(--primario); outline-offset: -2px; }
+.cal-dia.fuera { opacity: .45; }
+.cal-dia.pasado .cal-turno { opacity: .8; }
+.cal-dia.elegido { box-shadow: inset 0 0 0 2px var(--primario); }
+.cal-numero { font-weight: 600; font-size: 14px; align-self: flex-end; min-width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 999px; }
+.cal-dia.hoy .cal-numero { background: var(--primario); color: #fff; }
+.cal-turno { display: flex; flex-direction: column; padding: 2px 6px; border-radius: 6px; background: var(--chip); line-height: 1.25; overflow: hidden; }
+.cal-turno b { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; font-weight: 600; opacity: .75; }
+.cal-quien { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-turno.estado-asignado { background: var(--aviso-fondo); color: var(--alerta); }
+.cal-turno.estado-presente { background: var(--superficie); color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok); }
+.cal-turno.estado-ausente { background: var(--error-fondo); color: var(--error); }
+.cal-turno.mio { box-shadow: inset 3px 0 0 var(--primario); }
+.cal-detalle-turnos { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.cal-detalle-turnos h3 { margin: 0 0 8px; font-size: 1rem; }
+@media (max-width: 640px) {
+  .cal-dia { min-height: 64px; padding: 4px; gap: 3px; }
+  .cal-turno { padding: 2px 3px; }
+  .cal-turno b { font-size: 9px; }
+  .cal-quien { font-size: 10px; }
+  .cal-numero { font-size: 12px; min-width: 20px; height: 20px; line-height: 20px; }
+}
+.cal-turno.vacio { background: transparent; box-shadow: inset 0 0 0 1px var(--borde); }
+.cal-turno.vacio .cal-quien { display: none; }
+.cal-turno .corto { display: none; }
+@media (max-width: 640px) {
+  .cal-turno .largo { display: none; }
+  .cal-turno .corto { display: inline; }
+  .cal-turno { flex-direction: row; gap: 3px; align-items: baseline; }
+}

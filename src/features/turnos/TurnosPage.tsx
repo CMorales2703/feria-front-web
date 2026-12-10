@@ -1,12 +1,13 @@
+import { useQueries } from "@tanstack/react-query";
 import { useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
-import { deleteJson, postJson } from "../../shared/api/client";
+import { apiFetch, deleteJson, postJson } from "../../shared/api/client";
 import { MensajeError } from "../../shared/ui/Error";
 import { fechaCorta, hoy, useGuardar } from "../../shared/ui/hooks";
-import { useT } from "../../shared/i18n";
-import { useSemana, type Inscripcion, type TurnoMT } from "./api";
+import { useT, type Clave } from "../../shared/i18n";
+import { type Inscripcion, type Semana, type TurnoMT } from "./api";
 
-const DIAS = ["dia.1", "dia.2", "dia.3", "dia.4", "dia.5", "dia.6", "dia.0"] as const;
+const DIAS_CORTOS = ["diaCorto.1", "diaCorto.2", "diaCorto.3", "diaCorto.4", "diaCorto.5", "diaCorto.6", "diaCorto.0"] as const;
 
 const moverDias = (fecha: string, n: number) => {
   const d = new Date(`${fecha}T12:00:00Z`);
@@ -14,13 +15,48 @@ const moverDias = (fecha: string, n: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-// Turnero semanal. Cada emprendedor se anota en los días y turnos que puede
+// Lunes de la semana de una fecha (YYYY-MM-DD).
+const lunesDe = (fecha: string) => {
+  const d = new Date(`${fecha}T12:00:00Z`);
+  return moverDias(fecha, -((d.getUTCDay() + 6) % 7));
+};
+
+// Las semanas (lunes) que muestra la grilla de un mes: desde la que tiene el
+// día 1 hasta la que tiene el último día.
+function semanasDelMes(mes: string) {
+  const primero = `${mes}-01`;
+  const d = new Date(`${primero}T12:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + 1, 0);
+  const ultimo = d.toISOString().slice(0, 10);
+  const lunes: string[] = [];
+  for (let l = lunesDe(primero); l <= ultimo; l = moverDias(l, 7)) lunes.push(l);
+  return lunes;
+}
+
+const moverMes = (mes: string, n: number) => {
+  const d = new Date(`${mes}-01T12:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + n);
+  return d.toISOString().slice(0, 7);
+};
+
+// Turnero en forma de calendario mensual. Cada día muestra quién atiende la
+// caja a la mañana y a la tarde; al tocarlo se abre el detalle para anotarse
+// o, el Pewtun, elegir cajero y marcar asistencia. Cada emprendedor se anota en los días y turnos que puede
 // atender la caja; el Pewtun elige un cajero por turno y marca la asistencia.
 export function TurnosPage() {
   const { usuario, puede } = useAuth();
   const { t } = useT();
-  const [fecha, setFecha] = useState(hoy());
-  const { data, error, isLoading } = useSemana(fecha);
+  const [mes, setMes] = useState(hoy().slice(0, 7));
+  const [elegido, setElegido] = useState<string | null>(hoy());
+  const semanas = semanasDelMes(mes);
+  const consultas = useQueries({
+    queries: semanas.map((l) => ({ queryKey: ["turnos", "semana", l], queryFn: () => apiFetch<Semana>(`/turnos/semana?fecha=${l}`) })),
+  });
+  const error = consultas.find((q) => q.error)?.error ?? null;
+  const isLoading = consultas.some((q) => q.isLoading);
+  const listas = consultas.every((q) => q.data) ? consultas.map((q) => q.data!) : null;
+  const data = listas ? { hoy: listas[0]!.hoy, dias: listas.flatMap((x) => x.dias) } : null;
+  const diaElegido = data?.dias.find((d) => d.fecha === elegido);
   const gestiona = puede("turnos.gestionar");
   const seAnota = puede("turnos.anotarse");
   const accion = useGuardar((f: () => Promise<unknown>) => f(), [["turnos"]]);
@@ -88,52 +124,111 @@ export function TurnosPage() {
     );
   };
 
+  // Lo que se ve dentro de cada día: el cajero o cuántos se anotaron.
+  const resumen = (turno: TurnoMT, lista: Inscripcion[]) => {
+    const cajero = lista.find((i) => i.estado !== "anotado");
+    const mio = lista.find((i) => i.usuario.id === usuario?.id);
+    return (
+      <span className={`cal-turno ${cajero ? `estado-${cajero.estado}` : ""} ${mio ? "mio" : ""} ${lista.length ? "" : "vacio"}`}>
+        <b className="largo">{turno === "M" ? t("comun.manana") : t("comun.tarde")}</b>
+        <b className="corto">{turno === "M" ? t("comun.mananaCorto") : t("comun.tardeCorto")}</b>
+        <span className="cal-quien">
+          {cajero
+            ? cajero.usuario.id === usuario?.id
+              ? t("turnero.vos")
+              : cajero.usuario.nombre
+            : lista.length === 0
+              ? ""
+              : lista.length === 1
+                ? t("turnero.anotado1")
+                : t("turnero.anotados", { n: lista.length })}
+        </span>
+      </span>
+    );
+  };
+
+  const anio = mes.slice(0, 4);
+  const numMes = Number(mes.slice(5, 7));
+
   return (
     <section>
       <div className="encabezado">
         <h1>{t("turnero.titulo")}</h1>
       </div>
-      <div className="card form-linea">
-        <button className="secundario" onClick={() => setFecha(moverDias(data?.desde ?? fecha, -7))}>
-          {t("turnero.semanaAnterior")}
+      <div className="card cal-barra">
+        <button className="secundario" onClick={() => setMes(moverMes(mes, -1))}>
+          {t("turnero.mesAnterior")}
         </button>
-        <span>{data ? t("turnero.semana", { desde: fechaCorta(data.desde), hasta: fechaCorta(data.hasta) }) : "…"}</span>
-        <button className="secundario" onClick={() => setFecha(moverDias(data?.desde ?? fecha, 7))}>
-          {t("turnero.semanaSiguiente")}
+        <h2>{t("turnero.mesTitulo", { mes: t(`mes.${numMes}` as Clave), anio })}</h2>
+        <button className="secundario" onClick={() => setMes(moverMes(mes, 1))}>
+          {t("turnero.mesSiguiente")}
         </button>
-        <button className="secundario" onClick={() => setFecha(hoy())}>
+        <button
+          className="secundario"
+          onClick={() => {
+            setMes(hoy().slice(0, 7));
+            setElegido(hoy());
+          }}
+        >
           {t("turnero.hoy")}
         </button>
       </div>
       <p className="ayuda">
-        {gestiona ? t("turnero.ayudaPewtun") : t("turnero.ayuda")}
+        {gestiona ? t("turnero.ayudaPewtun") : t("turnero.ayuda")} {t("turnero.elegirDia")}
       </p>
       <MensajeError error={error ?? accion.error} />
       {isLoading && <p className="cargando">{t("comun.cargando")}</p>}
       {data && (
-        <div className="card tabla-scroll">
-          <table className="tabla turnero">
-            <thead>
-              <tr>
-                <th>{t("turnero.dia")}</th>
-                <th>{t("comun.manana")}</th>
-                <th>{t("comun.tarde")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.dias.map((d, i) => (
-                <tr key={d.fecha} className={d.fecha === data.hoy ? "hoy" : ""}>
-                  <td>
-                    <strong>{t(DIAS[i]!)}</strong>
-                    <br />
-                    <small className="ayuda">{fechaCorta(d.fecha)}</small>
-                  </td>
-                  <td>{celda(d.fecha, "M", d.M)}</td>
-                  <td>{celda(d.fecha, "T", d.T)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="calendario card" role="grid">
+          {DIAS_CORTOS.map((d) => (
+            <div key={d} className="cal-cabecera" role="columnheader">
+              {t(d)}
+            </div>
+          ))}
+          {data.dias.map((d) => {
+            const fuera = d.fecha.slice(0, 7) !== mes;
+            const clases = ["cal-dia", fuera ? "fuera" : "", d.fecha === data.hoy ? "hoy" : "", d.fecha === elegido ? "elegido" : "", d.fecha < data.hoy ? "pasado" : ""];
+            return (
+              <button
+                key={d.fecha}
+                type="button"
+                role="gridcell"
+                className={clases.join(" ")}
+                aria-pressed={d.fecha === elegido}
+                aria-label={t("turnero.abrirDia", { fecha: fechaCorta(d.fecha) })}
+                onClick={() => setElegido(d.fecha)}
+              >
+                <span className="cal-numero">{Number(d.fecha.slice(8, 10))}</span>
+                {resumen("M", d.M)}
+                {resumen("T", d.T)}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {data && diaElegido && (
+        <div className="card cal-detalle">
+          <div className="encabezado">
+            <h2>
+              {t("turnero.detalle", {
+                dia: t(`dia.${new Date(`${diaElegido.fecha}T12:00:00Z`).getUTCDay()}` as Clave),
+                fecha: fechaCorta(diaElegido.fecha),
+              })}
+            </h2>
+            <button className="secundario chico" onClick={() => setElegido(null)}>
+              {t("turnero.cerrarDetalle")}
+            </button>
+          </div>
+          <div className="cal-detalle-turnos">
+            <div>
+              <h3>{t("comun.manana")}</h3>
+              {celda(diaElegido.fecha, "M", diaElegido.M)}
+            </div>
+            <div>
+              <h3>{t("comun.tarde")}</h3>
+              {celda(diaElegido.fecha, "T", diaElegido.T)}
+            </div>
+          </div>
         </div>
       )}
     </section>
