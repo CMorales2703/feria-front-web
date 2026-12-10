@@ -812,3 +812,10 @@ button.chico { padding: 4px 10px; font-size: 13px; height: auto; min-height: 0; 
   .calendario.vista-semana .cal-turno .corto { display: none; }
   .calendario.vista-semana .cal-quien { font-size: 12px; }
 }
+
+/* Ingreso de stock: buscador de producto (código o descripción) y el elegido. */
+.buscador-stock { flex: 1 1 320px; margin-bottom: 0; }
+.buscador-stock .buscador-caja { font-size: 16px; padding: 8px 10px; }
+.producto-elegido { flex: 1 1 320px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: 8px; background: var(--resaltado); }
+.producto-elegido > span { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.producto-elegido strong { font-size: 15px; }

@@ -3,12 +3,13 @@ import { useState, type FormEvent } from "react";
 import { useAuth } from "../auth/AuthProvider";
 import { apiFetch, postJson } from "../../shared/api/client";
 import { query } from "../../shared/api/consultas";
-import type { Ingreso } from "../../shared/api/tipos";
+import type { Ingreso, Producto } from "../../shared/api/tipos";
 import { MensajeError } from "../../shared/ui/Error";
 import { fechaCorta, hoy, useGuardar } from "../../shared/ui/hooks";
 import { MotivoModal } from "../../shared/ui/MotivoModal";
 import { SelectorEmprendimiento } from "../../shared/ui/SelectorEmprendimiento";
 import { useT } from "../../shared/i18n";
+import { BuscadorProducto } from "../../shared/ui/BuscadorProducto";
 
 // Hoja "Ingreso de STOCK".
 export function StockPage() {
@@ -89,24 +90,64 @@ export function StockPage() {
 
 function FormularioIngreso() {
   const { t } = useT();
-  const [codigo, setCodigo] = useState("");
+  const [producto, setProducto] = useState<Producto | null>(null);
+  const [errorLocal, setErrorLocal] = useState<string | null>(null);
   const [cantidad, setCantidad] = useState(1);
   const [fecha, setFecha] = useState(hoy());
   const [observaciones, setObservaciones] = useState("");
   const guardar = useGuardar((d: Record<string, unknown>) => postJson("/stock/ingresos", d), [["ingresos"], ["productos"]]);
   const alEnviar = (e: FormEvent) => {
     e.preventDefault();
+    if (!producto) return setErrorLocal(t("stock.elegirProducto"));
+    setErrorLocal(null);
     guardar.mutate(
-      { codigo: codigo.trim().toUpperCase(), cantidad, fecha, observaciones: observaciones || null },
-      { onSuccess: () => (setCodigo(""), setCantidad(1), setObservaciones("")) },
+      { codigo: producto.codigo, cantidad, fecha, observaciones: observaciones || null },
+      { onSuccess: () => (setProducto(null), setCantidad(1), setObservaciones("")) },
     );
+  };
+  // Código completo (escaneado o tipeado): se busca entre los productos que el usuario puede ver.
+  const porCodigo = async (cod: string) => {
+    const r = await apiFetch<{ data: Producto[] }>(`/productos?${query({ q: cod })}`);
+    const p = r.data.find((x) => x.codigo === cod);
+    if (!p) {
+      setErrorLocal(t("stock.noEncontrado", { codigo: cod }));
+      return false;
+    }
+    setErrorLocal(null);
+    setProducto(p);
+    return true;
   };
   return (
     <form className="card form-linea" onSubmit={alEnviar}>
-      <label>
-        {t("comun.codigo")}
-        <input value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="MAP007000123" required maxLength={12} />
-      </label>
+      {producto ? (
+        <div className="producto-elegido">
+          <span>
+            {t("stock.producto")}
+            <strong>
+              {producto.codigo} · {producto.descripcion}
+            </strong>
+            <small className="ayuda">
+              {producto.emprendimiento.nombre}
+              {producto.stock !== undefined && <> · {t("stock.stockActual", { n: producto.stock })}</>}
+            </small>
+          </span>
+          <button type="button" className="secundario chico" onClick={() => setProducto(null)}>
+            {t("stock.cambiar")}
+          </button>
+        </div>
+      ) : (
+        <div className="buscador-caja-envoltorio buscador-stock">
+          <BuscadorProducto
+            id="stock"
+            onElegir={(p) => {
+              setErrorLocal(null);
+              setProducto(p);
+              return true;
+            }}
+            onCodigo={porCodigo}
+          />
+        </div>
+      )}
       <label>
         {t("comun.cantidad")}
         <input type="number" min={1} value={cantidad} onChange={(e) => setCantidad(Math.max(1, Number(e.target.value)))} />
@@ -122,6 +163,7 @@ function FormularioIngreso() {
       <button type="submit" disabled={guardar.isPending}>
         {t("stock.cargar")}
       </button>
+      {errorLocal && <p className="error">{errorLocal}</p>}
       <MensajeError error={guardar.error} />
     </form>
   );
