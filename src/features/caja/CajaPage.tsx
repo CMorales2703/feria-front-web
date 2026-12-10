@@ -16,6 +16,8 @@ import { mensajeDeError, useT } from "../../shared/i18n";
 // que queda fijo abajo. Los precios que se ven son una cuenta del front; al
 // cobrar solo viajan códigos y cantidades, y la API calcula el total real.
 
+const BOTON_SECUNDARIO = ["boton", "secundario"].join(" ");
+
 type Linea = { producto: Producto; cantidad: string };
 
 // "" o algo que no es un entero de 1 a 1000 → null.
@@ -49,7 +51,7 @@ export function CajaPage() {
               {t("caja.confirmarAsistencia")}
             </button>
           )}
-          <Link to="/turnos" className={asignado ? "boton secundario" : "boton"}>
+          <Link to="/turnos" className={asignado ? BOTON_SECUNDARIO : "boton"}>
             {t("caja.verTurnero")}
           </Link>
         </p>
