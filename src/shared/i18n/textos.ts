@@ -67,9 +67,9 @@ export const es = {
   "turnero.hoy": "Hoy",
   "turnero.semana": "Semana del {desde} al {hasta}",
   "turnero.ayudaPewtun":
-    "Elegí un cajero por turno entre quienes se anotaron. La asistencia la confirma el cajero al entrar ese día; acá la podés corregir.",
+    "Quien se anota en un turno queda como cajero y el turno se cierra. Solo vos podés cancelarlo o poner a otra persona. La asistencia la confirma el cajero al entrar ese día; acá la podés corregir.",
   "turnero.ayuda":
-    "Anotate en los turnos que puedas atender la caja. Cuando te elijan como cajero, ese día te vamos a pedir que confirmes que estás en la feria.",
+    "Anotate en un turno libre y quedás como cajero. Si después no podés ir, avisale al Pewtun para que lo cancele. El día del turno confirmás que estás en la feria y se abre la caja.",
   "turnero.dia": "Día",
   "turnero.nadie": "Nadie anotado",
   "turnero.anotarme": "Anotarme",
@@ -92,8 +92,8 @@ export const es = {
 
   "caja.cerrada":
     "La caja se habilita en tu turno, después de confirmar que estás en la feria. Ahora es el turno {turno}.",
-  "caja.teToca": "Te toca a vos: recargá la página para confirmar tu asistencia.",
-  "caja.noCajero": "No estás como cajero en este turno.",
+  "caja.teToca": "Sos el cajero de este turno. Confirmá que estás en la feria para abrir la caja.",
+  "caja.noCajero": "No sos el cajero de este turno. Si el turno está libre, anotate en el turnero y quedás como cajero.",
   "caja.verTurnero": "Ver el turnero",
 
   "misVentas.titulo": "Mis ventas",
@@ -536,6 +536,11 @@ export const es = {
   "inicio.venceHoy": "Vence hoy",
   "inicio.falta1Dia": "Falta 1 día",
   "inicio.faltanDias": "Faltan {n} días",
+  "caja.confirmarAsistencia": "Confirmar que estoy en la feria",
+  "productos.venceEl": "Vence {fecha}",
+  "turnero.cancelarAvisar": "Para cancelar este turno, avisale al Pewtun.",
+  "apiError.turno_ocupado": "Ese turno ya tiene cajero",
+  "apiError.ya_asignado": "Ya sos el cajero de ese turno: avisale al Pewtun para cancelarlo",
 };
 
 export type Clave = keyof typeof es;
@@ -603,8 +608,8 @@ export const arn: Partial<Record<Clave, string>> = {
   "turnero.semanaSiguiente": "Next week →",
   "turnero.hoy": "Today",
   "turnero.semana": "Week of {desde} to {hasta}",
-  "turnero.ayudaPewtun": "Pick one cashier per shift from those who signed up. Cashiers confirm attendance when they sign in that day; you can correct it here.",
-  "turnero.ayuda": "Sign up for the shifts you can cover. If you're picked as cashier, we'll ask you to confirm you're at the fair that day.",
+  "turnero.ayudaPewtun": "Whoever signs up for a shift becomes its cashier and the shift closes. Only you can cancel it or put someone else. Cashiers confirm attendance when they sign in that day; you can correct it here.",
+  "turnero.ayuda": "Sign up for a free shift and you become its cashier. If you can't make it, tell the Pewtun so they cancel it. On the day, confirm you're at the fair and the checkout opens.",
   "turnero.dia": "Day",
   "turnero.nadie": "Nobody signed up",
   "turnero.anotarme": "Sign me up",
@@ -626,8 +631,8 @@ export const arn: Partial<Record<Clave, string>> = {
   "dia.0": "Sunday",
 
   "caja.cerrada": "Checkout opens during your shift, once you confirm you're at the fair. Current shift: {turno}.",
-  "caja.teToca": "It's your shift: reload the page to confirm attendance.",
-  "caja.noCajero": "You're not the cashier for this shift.",
+  "caja.teToca": "You're the cashier for this shift. Confirm you're at the fair to open the checkout.",
+  "caja.noCajero": "You're not the cashier for this shift. If the shift is free, sign up in the shift planner and you become its cashier.",
   "caja.verTurnero": "See shifts",
 
   "misVentas.titulo": "My sales",
@@ -1070,6 +1075,11 @@ export const arn: Partial<Record<Clave, string>> = {
   "inicio.venceHoy": "Expires today",
   "inicio.falta1Dia": "1 day left",
   "inicio.faltanDias": "{n} days left",
+  "caja.confirmarAsistencia": "Confirm I am at the fair",
+  "productos.venceEl": "Expires {fecha}",
+  "turnero.cancelarAvisar": "To cancel this shift, tell the Pewtun.",
+  "apiError.turno_ocupado": "That shift already has a cashier",
+  "apiError.ya_asignado": "You're already the cashier for that shift: tell the Pewtun to cancel it",
 };
 
 // El orden es el del selector: mapudungun primero.

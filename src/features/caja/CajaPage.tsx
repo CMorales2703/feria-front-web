@@ -5,6 +5,7 @@ import type { Producto } from "../../shared/api/tipos";
 import { BuscadorProducto } from "../../shared/ui/BuscadorProducto";
 import { MensajeError } from "../../shared/ui/Error";
 import { formatCentavos } from "../../shared/ui/format";
+import { useGuardar } from "../../shared/ui/hooks";
 import { Link } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
 import { useTurnosHoy } from "../turnos/api";
@@ -14,6 +15,8 @@ import { mensajeDeError, useT } from "../../shared/i18n";
 // se busca o escanea el producto, se arma la venta y se cobra desde el pie,
 // que queda fijo abajo. Los precios que se ven son una cuenta del front; al
 // cobrar solo viajan códigos y cantidades, y la API calcula el total real.
+
+const BOTON_SECUNDARIO = ["boton", "secundario"].join(" ");
 
 type Linea = { producto: Producto; cantidad: string };
 
@@ -30,6 +33,7 @@ export function CajaPage() {
   const { t } = useT();
   const conTurno = usuario?.rol.alcance !== "todo";
   const { data, isLoading } = useTurnosHoy(conTurno);
+  const confirmar = useGuardar((id: number) => postJson(`/turnos/${id}/asistencia`, { presente: true }), [["turnos"]]);
   if (!conTurno) return <CajaAbierta />;
   if (isLoading || !data) return <p className="cargando">{t("comun.cargando")}</p>;
   if (data.puedeVender) return <CajaAbierta />;
@@ -40,8 +44,14 @@ export function CajaPage() {
       <div className="card">
         <p>{t("caja.cerrada", { turno: t(data.turnoActual === "M" ? "comun.manana" : "comun.tarde").toLowerCase() })}</p>
         <p>{asignado ? t("caja.teToca") : t("caja.noCajero")}</p>
-        <p>
-          <Link to="/turnos" className="boton">
+        {confirmar.error != null && <p className="error">{mensajeDeError(t, confirmar.error)}</p>}
+        <p className="acciones-caja-cerrada">
+          {asignado && (
+            <button type="button" disabled={confirmar.isPending} onClick={() => confirmar.mutate(asignado.id)}>
+              {t("caja.confirmarAsistencia")}
+            </button>
+          )}
+          <Link to="/turnos" className={asignado ? BOTON_SECUNDARIO : "boton"}>
             {t("caja.verTurnero")}
           </Link>
         </p>

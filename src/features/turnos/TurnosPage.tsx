@@ -114,7 +114,8 @@ export function TurnosPage() {
           ))}
           {!lista.length && <li className="ayuda">{t("turnero.nadie")}</li>}
         </ul>
-        {seAnota && !pasado && !mio && (
+        {seAnota && !pasado && !gestiona && mio?.estado === "asignado" && <p className="ayuda">{t("turnero.cancelarAvisar")}</p>}
+        {seAnota && !pasado && !mio && !lista.some((i) => i.estado === "asignado" || i.estado === "presente") && (
           <button className="chico" onClick={() => accion.mutate(() => postJson("/turnos", { fecha: diaFecha, turno }))}>
             {t("turnero.anotarme")}
           </button>

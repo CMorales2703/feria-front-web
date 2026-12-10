@@ -44,7 +44,7 @@ export function ProductosPage() {
       <MensajeError error={error} />
       {isLoading && <p className="cargando">{t("comun.cargando")}</p>}
       <div className="card tabla-scroll">
-        <table className="tabla">
+        <table className="tabla tabla-productos">
           <thead>
             <tr>
               <th>{t("comun.codigo")}</th>
@@ -58,8 +58,6 @@ export function ProductosPage() {
                   <th className="num">{t("productos.stock")}</th>
                 </>
               )}
-              <th>{t("productos.artesanal")}</th>
-              <th>{t("productos.vencimiento")}</th>
               <th>{t("productos.fiscalizado")}</th>
               {(puede("productos.gestionar") || fiscaliza) && <th />}
             </tr>
@@ -68,7 +66,17 @@ export function ProductosPage() {
             {data.map((p) => (
               <tr key={p.id} className={p.activo ? "" : "anulada"}>
                 <td>{p.codigo}</td>
-                <td>{p.descripcion}</td>
+                <td>
+                  {p.descripcion}
+                  {(p.artesanal || p.llevaVencimiento) && (
+                    <span className="chips-producto">
+                      {p.artesanal && <span className="chip">{t("productos.artesanal")}</span>}
+                      {p.llevaVencimiento && p.vencimiento && (
+                        <span className="chip">{t("productos.venceEl", { fecha: fechaCorta(p.vencimiento) })}</span>
+                      )}
+                    </span>
+                  )}
+                </td>
                 <td>
                   {p.emprendimiento.nombre}
                   <small className="ayuda" style={{ display: "block" }}>
@@ -83,8 +91,6 @@ export function ProductosPage() {
                     <td className={`num ${(p.stock ?? 0) <= 0 ? "error" : ""}`}>{p.stock}</td>
                   </>
                 )}
-                <td>{p.artesanal ? t("comun.si") : t("comun.no")}</td>
-                <td>{p.llevaVencimiento && p.vencimiento ? fechaCorta(p.vencimiento) : t("productos.noVence")}</td>
                 <td>
                   {p.fiscalizado ? (
                     <span title={p.fiscalizadoPor ? t("productos.fiscalizadoPor", { nombre: p.fiscalizadoPor }) : undefined}>
@@ -95,14 +101,14 @@ export function ProductosPage() {
                   )}
                 </td>
                 {(puede("productos.gestionar") || fiscaliza) && (
-                  <td className="celda-acciones">
+                  <td className="acciones">
                     {puede("productos.gestionar") && (
-                      <button className="secundario" onClick={() => setEditando(p)}>
+                      <button className="secundario chico" onClick={() => setEditando(p)}>
                         {t("comun.editar")}
                       </button>
                     )}
                     {fiscaliza && p.activo && (
-                      <button className="secundario" onClick={() => setFiscalizando(p)}>
+                      <button className="secundario chico" onClick={() => setFiscalizando(p)}>
                         {p.fiscalizado ? t("productos.quitarFiscalizacion") : t("productos.fiscalizar")}
                       </button>
                     )}
