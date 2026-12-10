@@ -16,6 +16,7 @@ export type Permiso =
   | "emprendimientos.datos_pago"
   | "productos.ver"
   | "productos.gestionar"
+  | "productos.fiscalizar"
   | "stock.ver"
   | "stock.ingresar"
   | "stock.anular"
