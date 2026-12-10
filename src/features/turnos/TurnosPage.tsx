@@ -46,9 +46,13 @@ const moverMes = (mes: string, n: number) => {
 export function TurnosPage() {
   const { usuario, puede } = useAuth();
   const { t } = useT();
-  const [mes, setMes] = useState(hoy().slice(0, 7));
+  // Por defecto la semana en curso; se puede pasar a ver el mes entero.
+  const [vista, setVista] = useState<"semana" | "mes">("semana");
+  const [ancla, setAncla] = useState(hoy());
+  const mes = ancla.slice(0, 7);
   const [elegido, setElegido] = useState<string | null>(hoy());
-  const semanas = semanasDelMes(mes);
+  const semanas = vista === "semana" ? [lunesDe(ancla)] : semanasDelMes(mes);
+  const mover = (n: number) => setAncla(vista === "semana" ? moverDias(lunesDe(ancla), 7 * n) : `${moverMes(mes, n)}-01`);
   const consultas = useQueries({
     queries: semanas.map((l) => ({ queryKey: ["turnos", "semana", l], queryFn: () => apiFetch<Semana>(`/turnos/semana?fecha=${l}`) })),
   });
@@ -139,7 +143,9 @@ export function TurnosPage() {
               : cajero.usuario.nombre
             : lista.length === 0
               ? ""
-              : lista.length === 1
+              : vista === "semana"
+                ? lista.map((i) => (i.usuario.id === usuario?.id ? t("turnero.vos") : i.usuario.nombre)).join(", ")
+                : lista.length === 1
                 ? t("turnero.anotado1")
                 : t("turnero.anotados", { n: lista.length })}
         </span>
@@ -156,17 +162,28 @@ export function TurnosPage() {
         <h1>{t("turnero.titulo")}</h1>
       </div>
       <div className="card cal-barra">
-        <button className="secundario" onClick={() => setMes(moverMes(mes, -1))}>
-          {t("turnero.mesAnterior")}
+        <div className="selector-vista" role="group" aria-label={t("turnero.vista")}>
+          {(["semana", "mes"] as const).map((v) => (
+            <button key={v} type="button" className={vista === v ? "" : "secundario"} aria-pressed={vista === v} onClick={() => setVista(v)}>
+              {v === "semana" ? t("turnero.vistaSemana") : t("turnero.vistaMes")}
+            </button>
+          ))}
+        </div>
+        <button className="secundario" onClick={() => mover(-1)}>
+          {vista === "semana" ? t("turnero.semanaAnterior") : t("turnero.mesAnterior")}
         </button>
-        <h2>{t("turnero.mesTitulo", { mes: t(`mes.${numMes}` as Clave), anio })}</h2>
-        <button className="secundario" onClick={() => setMes(moverMes(mes, 1))}>
-          {t("turnero.mesSiguiente")}
+        <h2>
+          {vista === "semana"
+            ? t("turnero.semana", { desde: fechaCorta(lunesDe(ancla)), hasta: fechaCorta(moverDias(lunesDe(ancla), 6)) })
+            : t("turnero.mesTitulo", { mes: t(`mes.${numMes}` as Clave), anio })}
+        </h2>
+        <button className="secundario" onClick={() => mover(1)}>
+          {vista === "semana" ? t("turnero.semanaSiguiente") : t("turnero.mesSiguiente")}
         </button>
         <button
           className="secundario"
           onClick={() => {
-            setMes(hoy().slice(0, 7));
+            setAncla(hoy());
             setElegido(hoy());
           }}
         >
@@ -179,14 +196,14 @@ export function TurnosPage() {
       <MensajeError error={error ?? accion.error} />
       {isLoading && <p className="cargando">{t("comun.cargando")}</p>}
       {data && (
-        <div className="calendario card" role="grid">
+        <div className={`calendario card ${vista === "semana" ? "vista-semana" : ""}`} role="grid">
           {DIAS_CORTOS.map((d) => (
             <div key={d} className="cal-cabecera" role="columnheader">
               {t(d)}
             </div>
           ))}
           {data.dias.map((d) => {
-            const fuera = d.fecha.slice(0, 7) !== mes;
+            const fuera = vista === "mes" && d.fecha.slice(0, 7) !== mes;
             const clases = ["cal-dia", fuera ? "fuera" : "", d.fecha === data.hoy ? "hoy" : "", d.fecha === elegido ? "elegido" : "", d.fecha < data.hoy ? "pasado" : ""];
             return (
               <button
@@ -198,7 +215,10 @@ export function TurnosPage() {
                 aria-label={t("turnero.abrirDia", { fecha: fechaCorta(d.fecha) })}
                 onClick={() => setElegido(d.fecha)}
               >
-                <span className="cal-numero">{Number(d.fecha.slice(8, 10))}</span>
+                <span className="cal-encabezado-dia">
+                  <span className="cal-nombre-dia">{t(`dia.${new Date(`${d.fecha}T12:00:00Z`).getUTCDay()}` as Clave)}</span>
+                  <span className="cal-numero">{Number(d.fecha.slice(8, 10))}</span>
+                </span>
                 {resumen("M", d.M)}
                 {resumen("T", d.T)}
               </button>

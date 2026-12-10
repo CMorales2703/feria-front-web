@@ -792,3 +792,23 @@ button.chico { padding: 4px 10px; font-size: 13px; height: auto; min-height: 0; 
   .cal-turno .corto { display: inline; }
   .cal-turno { flex-direction: row; gap: 3px; align-items: baseline; }
 }
+.selector-vista { display: inline-flex; gap: 4px; }
+.calendario.vista-semana .cal-dia { min-height: 150px; }
+.calendario.vista-semana .cal-quien { white-space: normal; }
+@media (max-width: 640px) {
+  .calendario.vista-semana .cal-dia { min-height: 110px; }
+}
+.cal-encabezado-dia { display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
+.cal-nombre-dia { display: none; font-weight: 600; font-size: 13px; }
+/* En el celular, la semana se ve como agenda: un día debajo del otro. */
+@media (max-width: 640px) {
+  .calendario.vista-semana { grid-template-columns: 1fr; }
+  .calendario.vista-semana .cal-cabecera { display: none; }
+  .calendario.vista-semana .cal-dia { min-height: 0; padding: 8px 10px; flex-direction: row; flex-wrap: wrap; align-items: stretch; gap: 6px; }
+  .calendario.vista-semana .cal-encabezado-dia { width: 100%; justify-content: space-between; }
+  .calendario.vista-semana .cal-nombre-dia { display: inline; }
+  .calendario.vista-semana .cal-turno { flex: 1 1 0; flex-direction: column; padding: 4px 8px; }
+  .calendario.vista-semana .cal-turno .largo { display: inline; }
+  .calendario.vista-semana .cal-turno .corto { display: none; }
+  .calendario.vista-semana .cal-quien { font-size: 12px; }
+}
