@@ -9,6 +9,7 @@ import { MensajeError } from "../../shared/ui/Error";
 import { formatCentavos } from "../../shared/ui/format";
 import { fechaCorta } from "../../shared/ui/hooks";
 import { useT } from "../../shared/i18n";
+import { StockBajo } from "./StockBajo";
 
 // Hojas "TABLERO" y "Resumen VENTAS x día".
 export function InicioPage() {
@@ -42,6 +43,7 @@ export function InicioPage() {
           </Link>
         </p>
       )}
+      {puede("stock.ver") && (usuario?.emprendimiento || usuario?.rol.alcance !== "propio") && <StockBajo />}
       {puede("saldos.ver") && <TableroVentas />}
     </section>
   );
