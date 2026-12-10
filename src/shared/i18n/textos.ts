@@ -488,6 +488,11 @@ export const es = {
   "turnero.vistaSemana": "Semana",
   "turnero.vistaMes": "Mes",
   "turnero.vista": "Vista",
+  "stock.producto": "Producto",
+  "stock.cambiar": "Cambiar",
+  "stock.elegirProducto": "Buscá y elegí un producto",
+  "stock.stockActual": "Stock actual: {n}",
+  "stock.noEncontrado": "No hay un producto con el código {codigo}",
 };
 
 export type Clave = keyof typeof es;
@@ -974,6 +979,11 @@ export const arn: Partial<Record<Clave, string>> = {
   "turnero.vistaSemana": "Week",
   "turnero.vistaMes": "Month",
   "turnero.vista": "View",
+  "stock.producto": "Product",
+  "stock.cambiar": "Change",
+  "stock.elegirProducto": "Search and pick a product",
+  "stock.stockActual": "Current stock: {n}",
+  "stock.noEncontrado": "No product with code {codigo}",
 };
 
 // El orden es el del selector: mapudungun primero.
