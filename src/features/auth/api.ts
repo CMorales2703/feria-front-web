@@ -29,7 +29,9 @@ export type Permiso =
   | "saldos.ver"
   | "turnos.anotarse"
   | "turnos.gestionar"
-  | "reportes.ver";
+  | "reportes.ver"
+  | "historias.cargar"
+  | "historias.gestionar";
 
 // Qué datos ve el rol: toda la feria (Pewtun), sus comunidades (Lonco) o lo propio (Usuario).
 export type Alcance = "todo" | "comunidades" | "propio";

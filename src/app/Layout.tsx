@@ -5,12 +5,15 @@ import { useAuth } from "../features/auth/AuthProvider";
 import type { Permiso } from "../features/auth/api";
 import { SesionPorVencer } from "../features/auth/components/SesionPorVencer";
 import { ConfirmarAsistencia } from "../features/turnos/ConfirmarAsistencia";
+import { useMiHistoria } from "../features/historia/api";
+import { HistoriaAlEntrar } from "../features/historia/HistoriaAlEntrar";
 import { Logo } from "../shared/ui/Logo";
 import { useTema } from "../shared/ui/tema";
 import { nombreRol, useT, type Clave } from "../shared/i18n";
 import { IDIOMAS, type Idioma } from "../shared/i18n/textos";
 
-type Item = { to: string; texto: string };
+// punto: aviso de algo pendiente (por ejemplo, la historia sin cargar).
+type Item = { to: string; texto: string; punto?: boolean };
 type Grupo = { titulo: string; items: Item[] };
 
 // El menú se arma con los permisos del usuario: cada item aparece solo si
@@ -19,6 +22,7 @@ function armarMenu(
   puede: (p: Permiso) => boolean,
   conEmprendimiento: boolean,
   t: (c: Clave) => string,
+  historiaPendiente = false,
 ): { sueltos: Item[]; grupos: Grupo[] } {
   const si = (p: Permiso, item: Item) => (puede(p) ? [item] : []);
   const grupos: Grupo[] = [
@@ -42,6 +46,7 @@ function armarMenu(
       titulo: t("menu.admin"),
       items: [
         ...si("reportes.ver", { to: "/reportes", texto: t("menu.reportes") }),
+        ...si("historias.gestionar", { to: "/historias", texto: t("menu.historias") }),
         ...si("usuarios.gestionar", { to: "/usuarios", texto: t("menu.usuarios") }),
         ...si("roles.gestionar", { to: "/roles", texto: t("menu.roles") }),
         ...si("configuracion.gestionar", { to: "/configuracion", texto: t("menu.configuracion") }),
@@ -56,6 +61,9 @@ function armarMenu(
       ...si("ventas.ver", { to: "/ventas", texto: t("menu.ventas") }),
       ...(conEmprendimiento && puede("saldos.ver") ? [{ to: "/mis-ventas", texto: t("menu.misVentas") }] : []),
       ...(puede("turnos.anotarse") || puede("turnos.gestionar") ? [{ to: "/turnos", texto: t("menu.turnero") }] : []),
+      ...(conEmprendimiento && puede("historias.cargar")
+        ? [{ to: "/mi-historia", texto: t("menu.miHistoria"), punto: historiaPendiente }]
+        : []),
     ],
     grupos: grupos.filter((g) => g.items.length),
   };
@@ -130,7 +138,8 @@ export function Layout() {
   const [menuAbierto, setMenuAbierto] = useState(false);
   const { pathname } = useLocation();
   const { t, idioma } = useT();
-  const { sueltos, grupos } = armarMenu(puede, !!usuario?.emprendimiento, t);
+  const { data: miHistoria } = useMiHistoria(!!usuario?.emprendimiento && puede("historias.cargar"));
+  const { sueltos, grupos } = armarMenu(puede, !!usuario?.emprendimiento, t, !!miHistoria && !miHistoria.respuestas);
 
   // Al cambiar de pantalla, el menú del celular se cierra solo.
   useEffect(() => setMenuAbierto(false), [pathname]);
@@ -153,6 +162,7 @@ export function Layout() {
           {sueltos.map((i) => (
             <NavLink key={i.to} to={i.to} end={i.to === "/"}>
               {i.texto}
+              {i.punto && <span className="punto-aviso" aria-label={t("menu.pendiente")} />}
             </NavLink>
           ))}
           {grupos.map((g) => (
@@ -228,6 +238,7 @@ export function Layout() {
             {sueltos.map((i) => (
               <NavLink key={i.to} to={i.to} end={i.to === "/"}>
                 {i.texto}
+                {i.punto && <span className="punto-aviso" aria-label={t("menu.pendiente")} />}
               </NavLink>
             ))}
           </div>
@@ -249,6 +260,7 @@ export function Layout() {
       </main>
       <SesionPorVencer />
       <ConfirmarAsistencia />
+      <HistoriaAlEntrar />
     </div>
   );
 }

@@ -19,6 +19,8 @@ import { VentasPage } from "../features/ventas/VentasPage";
 import type { Permiso } from "../features/auth/api";
 import { Layout } from "./Layout";
 import { MisVentasPage } from "../features/mis-ventas/MisVentasPage";
+import { MiHistoriaPage } from "../features/historia/MiHistoriaPage";
+import { HistoriasPage } from "../features/historia/HistoriasPage";
 import { NotFoundPage } from "./NotFoundPage";
 
 // /login es pública. Todo lo demás pide sesión (RequireAuth) y cada pantalla
@@ -54,6 +56,8 @@ export const router = createBrowserRouter([
           conPermiso("configuracion.gestionar", "/configuracion", <ConfiguracionPage />),
           conPermiso("auditoria.ver", "/auditoria", <AuditoriaPage />),
           conPermiso("reportes.ver", "/reportes", <ReportesPage />),
+          conPermiso("historias.cargar", "/mi-historia", <MiHistoriaPage />),
+          conPermiso("historias.gestionar", "/historias", <HistoriasPage />),
           { path: "*", element: <NotFoundPage /> },
         ],
       },
