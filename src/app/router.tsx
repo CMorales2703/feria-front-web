@@ -51,7 +51,7 @@ export const router = createBrowserRouter([
           conPermiso("emprendimientos.ver", "/emprendimientos", <EmprendimientosPage />),
           conPermiso("retiros.ver", "/retiros", <RetirosPage />),
           conPermiso("saldos.ver", "/saldos", <SaldosPage />),
-          conPermiso("usuarios.gestionar", "/usuarios", <UsuariosPage />),
+          conPermiso("usuarios.ver", "/usuarios", <UsuariosPage />),
           conPermiso("roles.gestionar", "/roles", <RolesPage />),
           conPermiso("configuracion.gestionar", "/configuracion", <ConfiguracionPage />),
           conPermiso("auditoria.ver", "/auditoria", <AuditoriaPage />),

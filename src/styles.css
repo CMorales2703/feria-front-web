@@ -850,3 +850,16 @@ fieldset.seccion-historia { border: 1px solid var(--borde); }
 .modal.modal-historia { max-width: 760px; max-height: 92vh; overflow-y: auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; }
 .modal.modal-historia h2#historia-titulo { margin: 0; }
 .modal-fondo.modal-encima { z-index: 60; }
+
+/* ===== Aire entre etiqueta y campo, y entre botones (toda la app) =====
+   Toda etiqueta que envuelve un campo lo pone abajo, con 6px de separación,
+   y todo grupo de acciones separa sus botones. */
+label:not(.check):not(.check-bulto):has(> input:not([type=checkbox]):not([type=radio]), > select, > textarea, > div) {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+label[hidden] { display: none !important; }
+div.acciones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.form .acciones, .card .acciones { margin-top: 4px; }
+fieldset { gap: 6px; padding: 10px 12px; }

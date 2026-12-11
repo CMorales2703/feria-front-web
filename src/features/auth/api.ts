@@ -5,6 +5,9 @@ import type { Idioma } from "../../shared/i18n/textos";
 // para mostrar u ocultar menús y pantallas: la API los vuelve a verificar
 // en cada request, así que esconder un botón nunca es la seguridad real.
 export type Permiso =
+  | "usuarios.ver"
+  | "usuarios.editar"
+  | "usuarios.restablecer"
   | "usuarios.gestionar"
   | "roles.gestionar"
   | "auditoria.ver"
@@ -33,7 +36,7 @@ export type Permiso =
   | "historias.cargar"
   | "historias.gestionar";
 
-// Qué datos ve el rol: toda la feria (Pewtun), sus comunidades (Lonco) o lo propio (Usuario).
+// Qué datos ve el rol: toda la feria (Admin, Coordinador), sus comunidades (Lonco) o lo propio (Usuario).
 export type Alcance = "todo" | "comunidades" | "propio";
 
 export type Usuario = {
