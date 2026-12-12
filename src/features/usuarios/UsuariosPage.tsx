@@ -21,8 +21,12 @@ const textoPermiso = (t: (c: Clave) => string, p: { clave: string; descripcion: 
 const useRoles = () => useQuery({ queryKey: ["roles"], queryFn: () => apiFetch<{ data: Rol[] }>("/roles").then((r) => r.data) });
 
 export function UsuariosPage() {
-  const { usuario: yo } = useAuth();
+  const { usuario: yo, puede } = useAuth();
   const { t } = useT();
+  // El Coordinador ve, edita datos y restablece contraseñas, pero no crea
+  // usuarios, no cambia roles ni toca al Admin (la API lo vuelve a verificar).
+  const crea = puede("usuarios.gestionar");
+  const tocable = (u: UsuarioAdmin) => crea || u.rolClave !== "admin";
   const { data = [], error } = useQuery({
     queryKey: ["usuarios"],
     queryFn: () => apiFetch<{ data: UsuarioAdmin[] }>("/usuarios").then((r) => r.data),
@@ -36,7 +40,7 @@ export function UsuariosPage() {
     <section>
       <div className="encabezado">
         <h1>{t("usuarios.titulo")}</h1>
-        <button onClick={() => setEditando("nuevo")}>{t("usuarios.nuevo")}</button>
+        {crea && <button onClick={() => setEditando("nuevo")}>{t("usuarios.nuevo")}</button>}
       </div>
       {editando && <FormularioUsuario u={editando === "nuevo" ? null : editando} esYo={editando !== "nuevo" && editando.id === yo?.id} onCerrar={() => setEditando(null)} />}
       {reseteando && <ResetPassword u={reseteando} onCerrar={() => setReseteando(null)} />}
@@ -70,13 +74,17 @@ export function UsuariosPage() {
                       : (emps.find((e) => e.id === u.emprendimientoId)?.nombre ?? t("usuarios.sinEmprendimiento"))}
                 </td>
                 <td>{!u.activo ? t("comun.inactivo") : u.bloqueado ? t("usuarios.bloqueado") : u.debeCambiarPassword ? t("usuarios.temporal") : t("comun.activo")}</td>
-                <td className="acciones-fila">
-                  <button className="secundario" onClick={() => setEditando(u)}>
-                    {t("comun.editar")}
-                  </button>
-                  <button className="secundario" onClick={() => setReseteando(u)}>
-                    {t("usuarios.password")}
-                  </button>
+                <td className="acciones">
+                  {puede("usuarios.editar") && tocable(u) && (
+                    <button className="secundario" onClick={() => setEditando(u)}>
+                      {t("comun.editar")}
+                    </button>
+                  )}
+                  {puede("usuarios.restablecer") && tocable(u) && u.id !== yo?.id && (
+                    <button className="secundario" onClick={() => setReseteando(u)}>
+                      {t("usuarios.password")}
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}
@@ -89,6 +97,7 @@ export function UsuariosPage() {
 
 function FormularioUsuario({ u, esYo, onCerrar }: { u: UsuarioAdmin | null; esYo: boolean; onCerrar: () => void }) {
   const { t } = useT();
+  const cambiaRol = useAuth().puede("usuarios.gestionar");
   const { data: roles = [] } = useRoles();
   const { data: emps = [] } = useEmprendimientos();
   const { data: coms = [] } = useComunidades();
@@ -111,7 +120,7 @@ function FormularioUsuario({ u, esYo, onCerrar }: { u: UsuarioAdmin | null; esYo
     const datos: Record<string, unknown> = u
       ? esYo
         ? { nombre: f.nombre }
-        : { nombre: f.nombre, rolId: f.rolId, emprendimientoId, comunidadIds, activo: f.activo }
+        : { nombre: f.nombre, ...(cambiaRol ? { rolId: f.rolId } : {}), emprendimientoId, comunidadIds, activo: f.activo }
       : { usuario: f.usuario, nombre: f.nombre, rolId: f.rolId, emprendimientoId, comunidadIds, passwordTemporal: f.passwordTemporal };
     guardar.mutate(datos, { onSuccess: onCerrar });
   };
@@ -130,7 +139,12 @@ function FormularioUsuario({ u, esYo, onCerrar }: { u: UsuarioAdmin | null; esYo
       </label>
       {!esYo && (
         <>
-          <label>
+          {!cambiaRol && (
+            <p className="ayuda">
+              {t("usuarios.rol")}: <strong>{u ? nombreRol(t, { clave: u.rolClave, nombre: u.rolNombre }) : ""}</strong>
+            </p>
+          )}
+          <label hidden={!cambiaRol}>
             {t("usuarios.rol")}
             <select value={f.rolId} onChange={(e) => setF({ ...f, rolId: Number(e.target.value) })} required>
               <option value={0} disabled>

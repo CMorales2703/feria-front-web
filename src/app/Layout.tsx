@@ -47,7 +47,7 @@ function armarMenu(
       items: [
         ...si("reportes.ver", { to: "/reportes", texto: t("menu.reportes") }),
         ...si("historias.gestionar", { to: "/historias", texto: t("menu.historias") }),
-        ...si("usuarios.gestionar", { to: "/usuarios", texto: t("menu.usuarios") }),
+        ...si("usuarios.ver", { to: "/usuarios", texto: t("menu.usuarios") }),
         ...si("roles.gestionar", { to: "/roles", texto: t("menu.roles") }),
         ...si("configuracion.gestionar", { to: "/configuracion", texto: t("menu.configuracion") }),
         ...si("auditoria.ver", { to: "/auditoria", texto: t("menu.auditoria") }),
