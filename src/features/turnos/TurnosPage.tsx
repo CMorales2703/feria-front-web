@@ -41,8 +41,8 @@ const moverMes = (mes: string, n: number) => {
 
 // Turnero en forma de calendario mensual. Cada día muestra quién atiende la
 // caja a la mañana y a la tarde; al tocarlo se abre el detalle para anotarse
-// o, el Pewtun, elegir cajero y marcar asistencia. Cada emprendedor se anota en los días y turnos que puede
-// atender la caja; el Pewtun elige un cajero por turno y marca la asistencia.
+// o, el Admin, elegir cajero y marcar asistencia. Cada emprendedor se anota en los días y turnos que puede
+// atender la caja; el Admin elige un cajero por turno y marca la asistencia.
 export function TurnosPage() {
   const { usuario, puede } = useAuth();
   const { t } = useT();

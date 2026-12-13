@@ -1,6 +1,6 @@
 import { useT } from "../i18n";
 
-// Logo provisorio de Pewtun (la feria): un toldo de feria. Usa currentColor.
+// Logo provisorio de PewtunApp: un toldo de feria. Usa currentColor.
 export function Logo({ className, titulo }: { className?: string; titulo?: string }) {
   const { t } = useT();
   return (

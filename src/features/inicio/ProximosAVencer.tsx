@@ -6,7 +6,7 @@ import { fechaCorta } from "../../shared/ui/hooks";
 import { useT } from "../../shared/i18n";
 
 // Productos con stock que vencen en los próximos 30 días (o ya vencidos). La
-// API decide qué ve cada uno: Pewtun toda la feria, Lonco sus comunidades, el
+// API decide qué ve cada uno: Admin toda la feria, Lonco sus comunidades, el
 // emprendedor solo lo suyo.
 export function ProximosAVencer({ propio }: { propio: boolean }) {
   const { t } = useT();

@@ -10,7 +10,7 @@ import { vacias, type Respuestas } from "./preguntas";
 import { VerHistoria } from "./VerHistoria";
 
 // "Mi historia": el emprendedor la carga una sola vez; después la ve de solo
-// lectura (si hay que corregir algo, lo hace el Pewtun).
+// lectura (si hay que corregir algo, lo hace el Admin).
 export function MiHistoriaPage() {
   const { usuario } = useAuth();
   const { t } = useT();

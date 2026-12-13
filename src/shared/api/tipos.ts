@@ -49,7 +49,7 @@ export type Producto = {
   llevaVencimiento: boolean;
   // "AAAA-MM-DD" (la fecha más próxima), si lleva vencimiento.
   vencimiento: string | null;
-  // Lo marca un Lonco o el Pewtun después de controlar el producto.
+  // Lo marca un Lonco o el Admin después de controlar el producto.
   fiscalizado: boolean;
   fiscalizadoEn: string | null;
   fiscalizadoPor: string | null;
