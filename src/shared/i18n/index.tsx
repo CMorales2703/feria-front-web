@@ -13,14 +13,14 @@ export function traducir(idioma: Idioma, clave: Clave, vars?: Record<string, str
 
 // Idioma por defecto cuando no hay nada guardado y el dispositivo no está en
 // un idioma que tengamos.
-export const IDIOMA_POR_DEFECTO: Idioma = "arn";
+export const IDIOMA_POR_DEFECTO: Idioma = "es";
 
 const esIdioma = (v: string | null | undefined): v is Idioma => !!v && Object.hasOwn(IDIOMAS, v);
 
 // Con qué idioma arranca la app, antes de saber quién es el usuario:
 //   1) el último que se usó en este dispositivo (localStorage),
 //   2) el idioma del dispositivo, si es uno que tenemos (es-AR → es),
-//   3) mapudungun.
+//   3) español.
 // Al iniciar sesión manda el idioma guardado en el perfil (ver AuthProvider).
 export function idiomaInicial(guardado: string | null, delDispositivo: readonly string[]): Idioma {
   if (esIdioma(guardado)) return guardado;
@@ -42,8 +42,9 @@ const leerGuardado = (): Idioma => {
   return idiomaInicial(guardado, dispositivo);
 };
 
-// Formato de fechas y números de cada idioma (Intl no conoce el mapudungun).
-export const LOCALES: Record<Idioma, string> = { arn: "es-AR", es: "es-AR" };
+// Formato de fechas y números: siempre el de Argentina, también en inglés,
+// para que precios y fechas se lean igual que en la feria.
+export const LOCALES: Record<Idioma, string> = { es: "es-AR", en: "es-AR" };
 
 type Ctx = { idioma: Idioma; locale: string; setIdioma: (i: Idioma) => void; t: (clave: Clave, vars?: Record<string, string | number>) => string };
 
