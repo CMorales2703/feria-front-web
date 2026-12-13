@@ -5,7 +5,7 @@ import type { AlertasStock } from "../../shared/api/tipos";
 import { MensajeError } from "../../shared/ui/Error";
 import { useT } from "../../shared/i18n";
 
-// Productos por quedarse sin stock. La API decide qué ve cada uno: Pewtun toda
+// Productos por quedarse sin stock. La API decide qué ve cada uno: Admin toda
 // la feria, Lonco sus comunidades, el emprendedor solo lo suyo.
 export function StockBajo() {
   const { t } = useT();

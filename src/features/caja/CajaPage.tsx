@@ -27,7 +27,7 @@ function leerCantidad(texto: string): number | null {
 }
 
 // Un emprendedor cobra solo en el turno que confirmó (la API lo vuelve a
-// verificar en cada venta). Quien ve toda la feria (Pewtun) cobra siempre.
+// verificar en cada venta). Quien ve toda la feria (Admin) cobra siempre.
 export function CajaPage() {
   const { usuario } = useAuth();
   const { t } = useT();

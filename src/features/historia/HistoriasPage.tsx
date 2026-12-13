@@ -8,7 +8,7 @@ import { FormularioHistoria } from "./FormularioHistoria";
 import { vacias, type Respuestas } from "./preguntas";
 import { VerHistoria } from "./VerHistoria";
 
-// Pewtun: historias de todos los emprendimientos. Puede verlas, cargar las
+// Admin: historias de todos los emprendimientos. Puede verlas, cargar las
 // que faltan y corregir las cargadas.
 export function HistoriasPage() {
   const { t } = useT();

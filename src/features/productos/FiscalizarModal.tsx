@@ -5,7 +5,7 @@ import type { Producto } from "../../shared/api/tipos";
 import { fechaCorta, useGuardar } from "../../shared/ui/hooks";
 import { mensajeDeError, useT } from "../../shared/i18n";
 
-// Fiscalización (Lonco o Pewtun): se controla en mano que el código y, si el
+// Fiscalización (Lonco o Admin): se controla en mano que el código y, si el
 // producto vence, el vencimiento estén puestos en el producto. También permite
 // quitarla si el producto ya no cumple.
 export function FiscalizarModal({ producto, onCerrar }: { producto: Producto; onCerrar: () => void }) {

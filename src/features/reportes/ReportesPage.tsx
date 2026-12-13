@@ -6,7 +6,7 @@ import { MensajeError } from "../../shared/ui/Error";
 import { formatCentavos } from "../../shared/ui/format";
 import { useT, type Clave } from "../../shared/i18n";
 
-// Sección Reportes (Pewtun): un dashboard de toda la feria que vamos a ir
+// Sección Reportes (Admin): un dashboard de toda la feria que vamos a ir
 // ampliando. Cada bloque es una tarjeta; para sumar un reporte nuevo se agrega
 // su consulta en la API (features/reportes) y su tarjeta acá.
 
