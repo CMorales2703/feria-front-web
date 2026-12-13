@@ -1,44 +1,45 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../api/client";
 import { idiomaInicial, mensajeDeError, traducir } from "./index";
-import { arn, es, IDIOMAS } from "./textos";
+import { en, es, IDIOMAS } from "./textos";
 
 describe("i18n", () => {
   it("reemplaza variables y cae al español si falta la clave", () => {
     expect(traducir("es", "perfil.hola", { nombre: "Ana" })).toBe("Hola, Ana");
-    expect(traducir("arn", "perfil.hola", { nombre: "Ana" })).toBe("Hi, Ana");
+    expect(traducir("en", "perfil.hola", { nombre: "Ana" })).toBe("Hi, Ana");
   });
 
-  it("el mapudungun no tiene claves que no existan en español, y las tiene todas", () => {
-    for (const k of Object.keys(arn)) expect(k in es).toBe(true);
-    expect(Object.keys(es).filter((k) => !(k in arn))).toEqual([]);
+  it("el inglés no tiene claves que no existan en español, y las tiene todas", () => {
+    for (const k of Object.keys(en)) expect(k in es).toBe(true);
+    expect(Object.keys(es).filter((k) => !(k in en))).toEqual([]);
   });
 
-  it("el mapudungun va primero en el selector", () => {
-    expect(Object.keys(IDIOMAS)[0]).toBe("arn");
+  it("el selector ofrece Español primero e Inglés (no hay mapudungun por ahora)", () => {
+    expect(Object.keys(IDIOMAS)).toEqual(["es", "en"]);
+    expect(traducir("en", "idioma.nombre")).toBe("English");
   });
 });
 
 describe("idioma inicial", () => {
   it("usa primero el guardado en el dispositivo", () => {
     expect(idiomaInicial("es", ["en-US"])).toBe("es");
-    expect(idiomaInicial("arn", ["es-AR"])).toBe("arn");
+    expect(idiomaInicial("en", ["es-AR"])).toBe("en");
   });
 
   it("si no hay nada guardado, el del dispositivo si lo tenemos", () => {
     expect(idiomaInicial(null, ["es-AR", "en"])).toBe("es");
-    expect(idiomaInicial(null, ["en-US", "es"])).toBe("es");
-    expect(idiomaInicial(null, ["arn-CL"])).toBe("arn");
+    expect(idiomaInicial(null, ["en-US", "es"])).toBe("en");
   });
 
-  it("si no, mapudungun", () => {
-    expect(idiomaInicial(null, ["en-US", "pt-BR"])).toBe("arn");
-    expect(idiomaInicial("fr", [])).toBe("arn");
+  it("si no, español (también si quedó guardado el viejo \"arn\")", () => {
+    expect(idiomaInicial(null, ["pt-BR"])).toBe("es");
+    expect(idiomaInicial("fr", [])).toBe("es");
+    expect(idiomaInicial("arn", ["pt-BR"])).toBe("es");
   });
 });
 
 describe("errores de la API", () => {
-  const t = (clave: Parameters<typeof traducir>[1]) => traducir("arn", clave);
+  const t = (clave: Parameters<typeof traducir>[1]) => traducir("en", clave);
   it("traduce los códigos conocidos y deja el resto como vino", () => {
     expect(mensajeDeError(t, new ApiError(403, "forbidden", "No tenés permiso para esto"))).toBe("You are not allowed to do this");
     expect(mensajeDeError(t, new ApiError(429, "usuario_bloqueado", "Probá en 3 min."))).toBe("Probá en 3 min.");

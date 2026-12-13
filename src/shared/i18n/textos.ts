@@ -590,10 +590,10 @@ export const es = {
 
 export type Clave = keyof typeof es;
 
-// Mapudungun: por ahora en inglés como relleno, hasta definir las traducciones
-// con la comunidad. Reemplazar cada texto cuando esté.
-export const arn: Partial<Record<Clave, string>> = {
-  "idioma.nombre": "Mapudungun",
+// Inglés. (El mapudungun se agrega como un idioma más cuando estén las
+// traducciones con la comunidad.)
+export const en: Partial<Record<Clave, string>> = {
+  "idioma.nombre": "English",
   "idioma.elegir": "Language",
 
   "menu.inicio": "Home",
@@ -1172,6 +1172,6 @@ export const arn: Partial<Record<Clave, string>> = {
   "apiError.historia_cargada": "The story is already saved: to change it, tell the coordination team",
 };
 
-// El orden es el del selector: mapudungun primero.
-export const IDIOMAS = { arn, es } as const;
+// El orden es el del selector: español primero.
+export const IDIOMAS = { es, en } as const;
 export type Idioma = keyof typeof IDIOMAS;
